@@ -2012,31 +2012,6 @@
     }
   }
 
-  function drawIntro(ctx) {
-    if (!S.introT || S.introT <= 0 || !S.level) { return; }
-    var a = 1;
-    if (S.introT > 2.3) { a = (3.0 - S.introT) / 0.7; }
-    if (S.introT < 0.9) { a = S.introT / 0.9; }
-    a = U.clamp(a, 0, 1);
-
-    var name = String(S.level.name).replace(/^The /, '');
-    var size = Math.min(30, (S.vw * 0.92) / Math.max(6, name.length) * 1.55);
-
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.textAlign = 'center';
-    ctx.font = '600 11px "Avenir Next", system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(142,240,192,0.85)';
-    ctx.fillText('LAND ' + S.level.roman, S.vw / 2, S.vh * 0.27);
-    ctx.font = '500 ' + size + 'px "Baskerville", Georgia, serif';
-    ctx.fillStyle = '#f2fff7';
-    ctx.fillText(name, S.vw / 2, S.vh * 0.27 + size * 1.15);
-    ctx.font = '400 12px "Avenir Next", system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(180,205,190,0.8)';
-    ctx.fillText(S.level.tagline, S.vw / 2, S.vh * 0.27 + size * 1.15 + 22);
-    ctx.restore();
-  }
-
   /* one low-res light map multiplied over the world: torchlight, souls, fire */
   function drawLighting(ctx) {
     var lv = S.level;
@@ -2207,7 +2182,6 @@
     drawLighting(ctx);
     drawAtmosphere(ctx);
     G.input.drawSticks(ctx);
-    drawIntro(ctx);
 
     if (ui()) { ui().sync(S); }
   }
