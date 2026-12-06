@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050c08">
+<title>Soul Harvest</title>
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="chip" id="levelChip">Dark Woods</div>
+      <div class="hud-right">
+        <div class="souls"><span class="soul-dot"></span><span id="soulsVal">0</span></div>
+        <button class="icon-btn" id="muteBtn" aria-label="Sound">&#9834;</button>
+        <button class="icon-btn" id="pauseBtn" aria-label="Pause">&#10073;&#10073;</button>
+      </div>
+    </div>
+
+    <div class="bar hp-bar">
+      <div class="fill shield" id="shieldFill"></div>
+      <div class="fill hp" id="hpFill"></div>
+      <span class="bar-text" id="hpText">100</span>
+    </div>
+
+    <div class="bar prog-bar" id="progWrap">
+      <div class="fill prog" id="progFill"></div>
+      <span class="bar-text" id="progText">0 / 32</span>
+    </div>
+
+    <div class="combo hidden" id="comboWrap">
+      <span class="combo-x" id="comboMult">x1</span>
+      <span class="combo-name" id="comboName"></span>
+    </div>
+
+    <div class="challenge hidden" id="challengeWrap">
+      <span class="challenge-tag">CHALLENGE</span>
+      <span class="challenge-text" id="challengeText"></span>
+    </div>
+
+    <div class="land-banner hidden" id="landBanner">
+      <div class="land-banner-name" id="landBannerName"></div>
+      <div class="land-banner-mod" id="landBannerMod"></div>
+      <div class="land-banner-ch" id="landBannerCh"></div>
+    </div>
+
+    <div class="boss hidden" id="bossWrap">
+      <div class="boss-name" id="bossName">Rotwood Warden</div>
+      <div class="bar boss-bar"><div class="fill boss" id="bossFill"></div></div>
+    </div>
+  </div>
+
+  <button id="jumpBtn" class="dash jump hidden" aria-label="Jump">
+    <span class="dash-label">JUMP</span>
+  </button>
+
+  <button id="dashBtn" class="dash hidden" aria-label="Dash">
+    <span class="dash-ring"></span>
+    <span id="dashCd" class="dash-label">DASH</span>
+  </button>
+
+  <!-- ============ SCREENS ============ -->
+  <div id="screens">
+
+    <section id="scr-title" class="screen title-screen hidden">
+      <div class="spacer"></div>
+      <div class="logo-wrap">
+        <h1 class="logo">SOUL<span>HARVEST</span></h1>
+        <p class="tagline">Four dying lands. Endless hungry dead.<br>Take what they carry. Become the storm.</p>
+      </div>
+      <div class="btn-col">
+        <button class="btn primary" id="btnPlay">Begin the Harvest</button>
+        <button class="btn" id="btnKeys">Keyboard</button>
+        <button class="btn" id="btnArt">Character art</button>
+        <button class="btn" id="btnAch">Achievements</button>
+        <button class="btn" id="btnRecords">Records</button>
+        <p class="hint" id="keyHint"></p>
+        <p class="hint">Left thumb moves &middot; right thumb aims &amp; fires<br>The gun fires on its own &mdash; keep moving, and dash to slip away.<br>On a computer: &uarr;&darr; choose &middot; Enter selects &middot; Esc pauses.</p>
+      </div>
+      <div class="spacer"></div>
+      <p class="best" id="bestLine"></p>
+    </section>
+
+    <section id="scr-pause" class="screen hidden">
+      <div class="spacer"></div>
+      <h2 class="kicker-title">Paused</h2>
+      <p class="sub" id="pauseSub">The Dark Woods &middot; 0 souls</p>
+      <div class="btn-col">
+        <button class="btn primary" id="btnResume">Resume</button>
+        <button class="btn" id="btnPauseShop">Upgrades</button>
+        <button class="btn" id="btnPauseKeys">Keyboard</button>
+        <button class="btn" id="btnPauseAch">Achievements</button>
+        <button class="btn ghost" id="btnAbandon">Abandon Run</button>
+      </div>
+      <p class="hint">&uarr;&darr; choose &middot; Enter selects &middot; Esc resumes</p>
+      <div class="spacer"></div>
+    </section>
+
+    <section id="scr-shop" class="screen shop-screen hidden">
+      <header class="shop-head">
+        <h2>Upgrades</h2>
+        <div class="souls big"><span class="soul-dot"></span><span id="shopSouls">0</span></div>
+      </header>
+      <p class="sub shop-sub">Souls are spent for good within this run.</p>
+      <div class="shop-grid" id="shopGrid"></div>
+      <div class="shop-foot">
+        <button class="btn primary" id="btnShopClose">Back</button>
+      </div>
+    </section>
+
+    <section id="scr-keys" class="screen shop-screen hidden">
+      <header class="shop-head">
+        <h2>Keyboard</h2>
+      </header>
+      <p class="sub shop-sub">Tap a key, then press the key you want. Escape always pauses
+        and goes back, so it is never bound. Two keys can share an action.</p>
+      <div class="keys-grid" id="keysGrid"></div>
+      <div class="shop-foot">
+        <button class="btn ghost" id="btnKeysReset">Reset to defaults</button>
+        <button class="btn primary" id="btnKeysBack">Back</button>
+      </div>
+      <p class="hint">&uarr;&darr; choose &middot; Enter binds the highlighted slot</p>
+    </section>
+
+    <section id="scr-art" class="screen shop-screen hidden">
+      <header class="shop-head">
+        <h2>Character art</h2>
+      </header>
+      <p class="sub shop-sub">A creature can be a painted photograph instead of a drawing. Copy a
+        prompt, generate the sheet, and drop the file into assets/art under the name shown &mdash;
+        the game picks it up the next time that creature is drawn.</p>
+      <div class="art-grid" id="artGrid"></div>
+
+      <header class="shop-head">
+        <h2>World art</h2>
+      </header>
+      <p class="sub shop-sub">A land can be a painted panorama standing behind the fight. Copy a
+        prompt, generate it, and drop the file into assets/art under the name shown &mdash; it takes
+        the place of the drawn sky and country for that land.</p>
+      <div class="art-grid" id="worldGrid"></div>
+
+      <div class="shop-foot">
+        <button class="btn ghost" id="btnArtAll">Copy every creature prompt</button>
+        <button class="btn ghost" id="btnWorldAll">Copy every world prompt</button>
+        <button class="btn primary" id="btnArtBack">Back</button>
+      </div>
+      <p class="hint">&uarr;&darr; choose &middot; Enter copies the highlighted prompt &middot; Esc goes back</p>
+    </section>
+
+    <section id="scr-ach" class="screen shop-screen hidden">
+      <header class="shop-head">
+        <h2>Achievements</h2>
+        <div class="souls big"><span class="soul-dot"></span><span id="achCount">0</span></div>
+      </header>
+      <p class="sub shop-sub">Carried from one run to the next, like the souls you spend.</p>
+      <div class="art-grid" id="achGrid"></div>
+      <div class="shop-foot">
+        <button class="btn primary" id="btnAchBack">Back</button>
+      </div>
+      <p class="hint">&uarr;&darr; choose &middot; Esc goes back</p>
+    </section>
+
+    <section id="scr-records" class="screen shop-screen hidden">
+      <header class="shop-head">
+        <h2>Records</h2>
+      </header>
+      <p class="sub shop-sub">Carried from one run to the next on this device.</p>
+      <div class="stats wide" id="recStats"></div>
+      <div class="shop-foot">
+        <button class="btn primary" id="btnRecBack">Back</button>
+      </div>
+      <p class="hint">Esc goes back</p>
+    </section>
+
+    <section id="scr-clear" class="screen hidden">
+      <div class="spacer"></div>
+      <p class="kicker" id="clearKicker">Land cleared</p>
+      <h2 class="land-name" id="clearName">The Dark Woods</h2>
+      <div class="stats" id="clearStats"></div>
+      <p class="sub" id="clearNext">Next: Wild Green Plains</p>
+      <div class="btn-col">
+        <button class="btn" id="btnClearShop">Spend Souls</button>
+        <button class="btn primary" id="btnDescend">Descend</button>
+      </div>
+      <div class="spacer"></div>
+    </section>
+
+    <section id="scr-over" class="screen hidden">
+      <div class="spacer"></div>
+      <p class="kicker danger">You fell</p>
+      <h2 class="land-name" id="overWhere">The Dark Woods</h2>
+      <div class="stats" id="overStats"></div>
+      <div class="btn-col">
+        <button class="btn primary" id="btnRetry">Harvest Again</button>
+        <button class="btn ghost" id="btnToTitle">Title</button>
+      </div>
+      <div class="spacer"></div>
+    </section>
+
+    <section id="scr-victory" class="screen hidden">
+      <div class="spacer"></div>
+      <p class="kicker gold">The mountain is silent</p>
+      <h2 class="land-name">You survived all four lands</h2>
+      <div class="stats" id="winStats"></div>
+      <p class="sub">The souls you carry will not let you rest.<br>Deeper now &mdash; and everything is stronger.</p>
+      <div class="btn-col">
+        <button class="btn primary" id="btnContinue">Go Deeper</button>
+        <button class="btn ghost" id="btnWinTitle">Title</button>
+      </div>
+      <div class="spacer"></div>
+    </section>
+
+  </div>
+
+  <div id="flash" class="flash"></div>
+  <div id="bootError" class="boot-error hidden"></div>
+</div>
+
+<script>
+/* the first thing that runs. A script that fails to parse, or that never
+   arrives at all, is written on the page, so a page that cannot start always
+   says why instead of showing nothing. */
+(function () {
+  var lines = [];
+  window.shProblem = function (msg) {
+    if (!msg || lines.indexOf(msg) >= 0) { return; }
+    lines.push(msg);
+    var box = document.getElementById('bootError');
+    if (!box) { return; }
+    box.classList.remove('hidden');
+    box.textContent = lines.join('\n');
+  };
+  window.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'SCRIPT') {
+      window.shProblem('a script did not load: ' + String(e.target.src).replace(location.origin, ''));
+      return;
+    }
+    if (e.message) {
+      window.shProblem('a script failed: ' + e.message + (e.lineno ? ' (line ' + e.lineno + ')' : ''));
+    }
+  }, true);
+})();
+</script>
+
+<script src="src/util.js?v=56"></script>
+<script src="src/sprites.js?v=56"></script>
+<script src="src/artprompts.js?v=56"></script>
+<script src="src/audio.js?v=56"></script>
+<script src="src/rig.js?v=56"></script>
+<script src="src/art.js?v=56"></script>
+<script src="src/world.js?v=56"></script>
+<script src="src/upgrades.js?v=56"></script>
+<script src="src/levels.js?v=56"></script>
+<script src="src/entities.js?v=56"></script>
+<script src="src/input.js?v=56"></script>
+<script src="src/meta.js?v=56"></script>
+<script src="src/game.js?v=56"></script>
+<script src="src/ui.js?v=56"></script>
+<script src="src/main.js?v=56"></script>
+</body>
+</html>
