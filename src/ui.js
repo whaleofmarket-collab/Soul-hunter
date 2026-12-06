@@ -37,6 +37,9 @@
       scr[key].classList.add('hidden');
     }
     clearFocus();
+    /* an announcement belongs to the fought land, not to a screen over it — but
+       a land start hides every screen first, and that must not cancel it */
+    if (name) { closeLandBanner(); }
     if (name && scr[name]) { scr[name].classList.remove('hidden'); }
     showScr = (name && scr[name]) ? name : null;
   }
@@ -44,6 +47,7 @@
   function hideAll() { showOnly(null); }
 
   function showHud(on) {
+    if (!on) { closeLandBanner(); }
     if (el.hud) { el.hud.classList.toggle('hidden', !on); }
     if (el.dashBtn) { el.dashBtn.classList.toggle('hidden', !on); }
     if (el.jumpBtn) { el.jumpBtn.classList.toggle('hidden', !on); }
@@ -139,8 +143,23 @@
   }
 
   /* the land's name, the rule it is played by and its challenges, shown once at
-     the start of the land and then faded away */
+     the start of the land and then faded away. The banner has its own layer over
+     the viewport and is shown with `open`, not with `.hidden`: display: none
+     would cut the fade dead. One timer is kept for the announcement in front of
+     us, so a land following a land cannot leave an old one waiting to fire. */
   var bannerTimer = null;
+
+  function closeLandBanner() {
+    if (bannerTimer) {
+      clearTimeout(bannerTimer);
+      bannerTimer = null;
+    }
+    if (el.landBanner) {
+      el.landBanner.classList.remove('open');
+      el.landBanner.setAttribute('aria-hidden', 'true');
+    }
+  }
+
   function showLandBanner(name, mod, challenges) {
     if (!el.landBanner) { return; }
     write('landBannerName', el.landBannerName, name);
@@ -151,12 +170,18 @@
       lines.push(challenges[i].text);
     }
     write('landBannerCh', el.landBannerCh, lines.join('  ·  '));
-    el.landBanner.classList.remove('hidden');
-    if (bannerTimer) { clearTimeout(bannerTimer); }
-    bannerTimer = setTimeout(function () {
-      el.landBanner.classList.add('hidden');
-      bannerTimer = null;
-    }, 4200);
+
+    /* a second announcement replaces the first: its timer goes, and a banner that
+       is already open keeps its place instead of blinking out and back */
+    var wasOpen = el.landBanner.classList.contains('open');
+    closeLandBanner();
+    if (!wasOpen) {
+      /* let the closed style settle, so the entrance runs from nothing */
+      void el.landBanner.offsetWidth;
+    }
+    el.landBanner.classList.add('open');
+    el.landBanner.setAttribute('aria-hidden', 'false');
+    bannerTimer = setTimeout(closeLandBanner, 4200);
   }
 
   function syncShopOnly(S) {

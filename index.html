@@ -45,16 +45,17 @@
       <span class="challenge-text" id="challengeText"></span>
     </div>
 
-    <div class="land-banner hidden" id="landBanner">
-      <div class="land-banner-name" id="landBannerName"></div>
-      <div class="land-banner-mod" id="landBannerMod"></div>
-      <div class="land-banner-ch" id="landBannerCh"></div>
-    </div>
-
     <div class="boss hidden" id="bossWrap">
       <div class="boss-name" id="bossName">Rotwood Warden</div>
       <div class="bar boss-bar"><div class="fill boss" id="bossFill"></div></div>
     </div>
+  </div>
+
+  <!-- the land announcement: its own layer over the viewport, clear of the HUD -->
+  <div class="land-banner" id="landBanner" aria-hidden="true">
+    <div class="land-banner-name" id="landBannerName"></div>
+    <div class="land-banner-mod" id="landBannerMod"></div>
+    <div class="land-banner-ch" id="landBannerCh"></div>
   </div>
 
   <button id="jumpBtn" class="dash jump hidden" aria-label="Jump">

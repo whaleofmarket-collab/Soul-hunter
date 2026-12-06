@@ -767,12 +767,16 @@ canvas#game {
 .stats.wide { max-width: 480px; }
 .stats.wide .stat { flex: 1 1 auto; min-width: 128px; }
 
-/* the land banner: the land's name, its rule, and its challenges, shown as it begins */
+/* the land banner: the land's name, its rule, and its challenges, shown as it
+   begins. It is its own layer directly over #app (position: fixed; inset: 0), so a
+   percentage top measures against the viewport — inside .hud it measured against
+   the HUD's auto-height strip and landed on the HP and progress bars. The clamp
+   keeps it below the HUD on a short screen, and --safe-t keeps it off a notch. */
 .land-banner {
   position: absolute;
   left: 50%;
-  top: calc(30% + var(--safe-t));
-  transform: translate(-50%, 0);
+  top: clamp(calc(96px + var(--safe-t)), calc(30% + var(--safe-t)), calc(46% + var(--safe-t)));
+  transform: translate(-50%, 10px) scale(0.985);
   width: min(86%, 420px);
   text-align: center;
   padding: 14px 16px;
@@ -780,9 +784,31 @@ canvas#game {
   background: rgba(4, 14, 9, 0.7);
   border: 1px solid rgba(140, 255, 200, 0.22);
   pointer-events: none;
-  transition: opacity 0.6s ease-out;
+  z-index: 4;
+  opacity: 0;
+  visibility: hidden;
+  will-change: opacity, transform;
+  transition:
+    opacity 0.42s ease-out,
+    transform 0.42s cubic-bezier(0.2, 0.9, 0.2, 1),
+    visibility 0s linear 0.42s;
 }
-.land-banner.hidden { opacity: 0; }
+/* shown and faded with `open`, never with `.hidden`: display: none would cut the
+   transition dead, and the banner would vanish instead of fading */
+.land-banner.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+  transition-delay: 0s, 0s, 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-banner {
+    transform: translate(-50%, 0);
+    transition: opacity 0.12s linear, visibility 0s linear 0.12s;
+  }
+  .land-banner.open { transition-delay: 0s, 0s; }
+}
 
 .land-banner-name {
   font-family: "Baskerville", "Didot", Georgia, serif;
