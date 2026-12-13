@@ -652,6 +652,16 @@
     if (av || tgt) { fire(); }
   }
 
+  /* the rule a land is played by can make every blow land harder, mine and the
+     dead's alike. It is read once per blow and multiplied in exactly once: at the
+     shot as it leaves the barrel, or at the beast as it is made. A crit, a
+     headshot or a burst then multiplies on top of that number, never over it a
+     second time. */
+  function blowMult() {
+    var mod = G.meta ? G.meta.modifier() : null;
+    return mod ? mod.dmgMult : 1;
+  }
+
   function fire() {
     var p = S.player;
     var st = S.stats;
@@ -660,6 +670,7 @@
 
     var n = Math.max(1, Math.round(st.projectiles));
     var total = st.spread * (n - 1);
+    var blow = blowMult();
     /* every shot leaves from the barrel's mouth: the end of the drawn rifle,
        or the one painted into the hunter's artwork */
     var mz = G.art.muzzle ? G.art.muzzle(p) : null;
@@ -675,7 +686,7 @@
         vy: Math.sin(a) * st.bulletSpeed,
         life: st.bulletLife,
         r: 3.2,
-        dmg: st.damage * (crit ? st.critMult : 1),
+        dmg: st.damage * (crit ? st.critMult : 1) * blow,
         crit: crit,
         pierce: st.pierce,
         explode: st.explode,
@@ -1279,6 +1290,12 @@
     var y = S.floorY;
     var scale = 1 + 0.6 * S.loop;
     S.boss = G.mkBoss(S.level.boss, x, y, scale);
+    /* the rule holds for the beast too: the blow it lands with is made harder
+       here, once, so its touch, its ring and what it calls up all carry it, and
+       none of them is scaled twice */
+    var beastBlow = blowMult();
+    S.boss.contact *= beastBlow;
+    S.boss.bulletDmg *= beastBlow;
     S.bossPending = false;
     S.shake = 22;
     if (G.meta) { G.meta.startBoss(); }
@@ -1540,7 +1557,7 @@
             vy: Math.sin(ang) * 620,
             life: 0.9,
             r: 2.8,
-            dmg: S.stats.damage * 0.55,
+            dmg: S.stats.damage * 0.55 * blowMult(),
             crit: false,
             pierce: 0,
             explode: 0,

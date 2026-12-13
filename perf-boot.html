@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Soul Harvest — startup investigation (Order 011)</title>
+<style>
+  :root { --bg:#0b0f0d; --panel:#141a17; --line:#22302a; --ink:#e8f2ec; --dim:#8fa79b;
+          --mint:#8ef0c0; --gold:#e0b465; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 14px/1.5 "Avenir Next", system-ui, -apple-system, sans-serif;
+    padding: 12px 12px 40px; -webkit-text-size-adjust: 100%; }
+  h1 { font: 500 19px/1.2 Baskerville, Georgia, serif; margin: 0 0 2px; }
+  h2 { font: 600 10px/1.2 "Avenir Next", system-ui, sans-serif; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
+  p { margin: 0 0 8px; color: var(--dim); font-size: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: 600 12px/1 "Avenir Next", system-ui, sans-serif; color: var(--ink);
+    background: #1c2723; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+    min-height: 38px; }
+  button.primary { background: #1f3d31; border-color: #2f6350; color: var(--mint); }
+  button:disabled { opacity: .45; }
+  pre { margin: 0; font: 10.5px/1.45 ui-monospace, Menlo, monospace; color: var(--ink);
+    white-space: pre-wrap; word-break: break-word; }
+  .status { font-size: 12px; color: var(--dim); min-height: 18px; }
+</style>
+</head>
+<body>
+
+<h1>Startup investigation — where the seconds go</h1>
+<p>Order 011, diagnostic only. This page never touches the game: it fetches <code>index.html</code>
+as text, loads the game's own scripts into a fresh iframe itself, and times each phase of the boot
+sequence the way <code>main.js</code> runs it. It changes no game file and nothing references it.</p>
+
+<div class="card">
+  <h2>Run</h2>
+  <div class="row">
+    <button id="quick">Run 1 cold and 1 warm (quick)</button>
+    <button id="go" class="primary">Run 3 cold and 3 warm</button>
+    <button id="stop" disabled>Stop</button>
+    <button id="copy">Copy JSON</button>
+  </div>
+  <p class="status" id="status">Nothing has run yet.</p>
+</div>
+
+<div class="card">
+  <h2>Result</h2>
+  <pre id="out">The startup has not been instrumented yet.</pre>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var running = false;
+
+  var SCRIPTS = [
+    'src/util.js', 'src/sprites.js', 'src/artprompts.js', 'src/audio.js', 'src/rig.js',
+    'src/art.js', 'src/world.js', 'src/upgrades.js', 'src/levels.js', 'src/entities.js',
+    'src/input.js', 'src/meta.js', 'src/game.js', 'src/ui.js'
+  ];
+
+  /* the 24 images the game itself uses: 16 creature sheets, four world layers,
+     four photographed surfaces */
+  var IMAGES = [
+    'assets/art/hunter_sheet.jpg', 'assets/art/zombie_sheet.jpg', 'assets/art/runner_sheet.jpg',
+    'assets/art/wolf_sheet.jpg', 'assets/art/boar_sheet.jpg', 'assets/art/crow_sheet.jpg',
+    'assets/art/scarab_sheet.jpg', 'assets/art/vulture_sheet.jpg', 'assets/art/hyena_sheet.jpg',
+    'assets/art/shade_sheet.jpg', 'assets/art/yeti_sheet.jpg', 'assets/art/boss_warden_sheet.jpg',
+    'assets/art/boss_tuskfather_sheet.jpg', 'assets/art/boss_dunereaper_sheet.jpg',
+    'assets/art/boss_titan_sheet.jpg', 'assets/art/world_woods.jpg',
+    'assets/art/near_woods.jpg', 'assets/art/ground_woods.jpg', 'assets/art/fore_woods.jpg',
+    'assets/textures/woods_floor.jpg', 'assets/textures/plains_ground.jpg',
+    'assets/textures/desert_sand.jpg', 'assets/textures/mountain_rock.jpg'
+  ];
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function f(v, d) {
+    d = d === undefined ? 1 : d;
+    return isFinite(v) ? v.toFixed(d) : '—';
+  }
+
+  function now() { return performance.now(); }
+
+  /* one fresh iframe with the game's own DOM, its scripts stripped */
+  function freshFrame(html) {
+    var old = document.getElementById('bootFrame');
+    if (old) { old.remove(); }
+    var fr = document.createElement('iframe');
+    fr.id = 'bootFrame';
+    fr.width = 390;
+    fr.height = 844;
+    fr.style.cssText = 'position:absolute;left:-2000px;top:0;width:390px;height:844px;border:0';
+    document.body.appendChild(fr);
+    var doc = fr.contentDocument;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    return { fr: fr, doc: doc, win: fr.contentWindow };
+  }
+
+  function injectScript(doc, win, src) {
+    return new Promise(function (resolve, reject) {
+      var el = doc.createElement('script');
+      el.src = src;
+      el.onload = function () { resolve(); };
+      el.onerror = function () { reject(new Error('did not load: ' + src)); };
+      doc.body.appendChild(el);
+    });
+  }
+
+  function entryFor(win, src) {
+    var list = win.performance.getEntriesByType('resource');
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].name.indexOf(src) >= 0) { return list[i]; }
+    }
+    return null;
+  }
+
+  async function bootOnce(cold, run) {
+    var t0 = now();
+    var res = await fetch('index.html?boot=' + run + (cold ? '&cold=' + run : ''),
+      cold ? { cache: 'reload' } : { cache: 'default' });
+    var status = res.status;
+    var html = await res.text();
+    var htmlMs = now() - t0;
+    var clean = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+    var frame = freshFrame(clean);
+    var win = frame.win;
+    win.G = win.G || {};
+
+    var scripts = [];
+    var scriptsMs = 0;
+    for (var i = 0; i < SCRIPTS.length; i++) {
+      var src = SCRIPTS[i] + (cold ? '?probe=' + run + '_' + i : '');
+      var s0 = now();
+      await injectScript(frame.doc, win, src);
+      var ms = now() - s0;
+      scriptsMs += ms;
+      var e = entryFor(win, SCRIPTS[i]);
+      var net = e ? e.responseStart - e.fetchStart : NaN;
+      var dl = e ? e.responseEnd - e.responseStart : NaN;
+      scripts.push({
+        name: SCRIPTS[i].replace('src/', ''),
+        total: ms,
+        net: net,
+        dl: dl,
+        parseExec: isFinite(dl) ? ms - (net + dl) : NaN,
+        bytes: e ? (e.transferSize || e.encodedBodySize || 0) : 0
+      });
+    }
+
+    var phases = {};
+    var mark = async function (name, fn) {
+      var t = now();
+      try {
+        await fn();
+        phases[name] = now() - t;
+      } catch (e) {
+        phases[name + ' error'] = String(e && e.message ? e.message : e);
+      }
+    };
+
+    var canvas = frame.doc.getElementById('game');
+    await mark('ui.init', function () { return Promise.resolve(win.G.ui.init()); });
+    await mark('input.init', function () { return Promise.resolve(win.G.input.init(canvas)); });
+    await mark('game.init', function () { return Promise.resolve(win.G.game.init(canvas)); });
+    await mark('showTitle', function () { return Promise.resolve(win.G.ui.showTitle()); });
+    await mark('backdrop.preload', function () {
+      return new Promise(function (done) {
+        win.G.backdrop.preload(win.G.gameState.level, done);
+      });
+    });
+    await mark('rebuildGround', function () { return Promise.resolve(win.G.game.rebuildGround()); });
+
+    var tFirst = now();
+    try { win.G.game.frame(tFirst + 16.7); } catch (e) {
+      phases.firstFrameError = String(e && e.message ? e.message : e);
+    }
+    phases.firstFrame = now() - tFirst;
+    var tSecond = now();
+    try { win.G.game.frame(tSecond + 33.4); } catch (e) {
+      phases.secondFrameError = String(e && e.message ? e.message : e);
+    }
+    phases.secondFrame = now() - tSecond;
+
+    var part = function (name) { return isFinite(phases[name]) ? phases[name] : 0; };
+    var toFirst = phases.firstFrame + part('backdrop.preload') + part('rebuildGround') +
+      part('game.init') + part('input.init') + part('ui.init') + part('showTitle') +
+      scriptsMs + htmlMs;
+
+    return {
+      cold: cold, run: run, htmlStatus: status, htmlMs: htmlMs,
+      scriptsMs: scriptsMs, scripts: scripts, phases: phases, toFirst: toFirst,
+      canvas: { w: canvas.width, h: canvas.height }
+    };
+  }
+
+  /* image download and decode, apart: fetch with a cache mode for the download,
+     createImageBitmap for the decode the game also pays on first draw */
+  async function imageTimings(cold, run) {
+    var rows = [];
+    var max = quickMode ? 6 : IMAGES.length;
+    for (var i = 0; i < max; i++) {
+      var url = IMAGES[i] + (cold ? '?probe=' + run : '');
+      var t0 = now();
+      var r = await fetch(url, cold ? { cache: 'reload' } : { cache: 'default' });
+      var blob = await r.blob();
+      var dl = now() - t0;
+      var t1 = now();
+      var bmp = await createImageBitmap(blob);
+      var decode = now() - t1;
+      if (bmp.close) { bmp.close(); }
+      rows.push({ name: IMAGES[i].split('/').pop(), dl: dl, decode: decode, kb: Math.round(blob.size / 1024) });
+    }
+    return rows;
+  }
+
+  /* the cut-out, trim, scale and centring the game does on the first draw */
+  async function spriteTimings(win, cold, run) {
+    var ids = ['hunter', 'zombie', 'runner', 'wolf', 'boar'];
+    var rows = [];
+    for (var i = 0; i < ids.length; i++) {
+      var t0 = now();
+      var poses = await new Promise(function (resolve) {
+        win.G.sprites.use(ids[i], 8, function (frameList) {
+          resolve(frameList && frameList.length ? frameList.length : 0);
+        });
+      });
+      rows.push({ id: ids[i], ms: now() - t0, poses: poses });
+    }
+    return rows;
+  }
+
+  function table(title, rows) {
+    var out = ['### ' + title];
+    out.push('| name | ms | split |');
+    out.push('| --- | --- | --- |');
+    rows.forEach(function (r) {
+      out.push('| ' + r.name + ' | ' + f(r.ms, 2) + ' | ' + (r.note || '') + ' |');
+    });
+    return out;
+  }
+
+  async function runAll() {
+    var out = ['# Soul Harvest — startup timeline, instrumented'];
+    out.push('');
+    out.push('environment: ' + navigator.userAgent);
+    out.push('CPU threads: ' + (navigator.hardwareConcurrency || 'unknown') +
+      ' · device memory: ' + (navigator.deviceMemory || 'not exposed'));
+    out.push('method: index.html fetched as text, its scripts stripped, its DOM written into a');
+    out.push('fresh iframe; then the 14 scripts injected in main.js order and each phase timed.');
+    out.push('this reproduces the boot sequence beside the game; it is not the running game, and');
+    out.push('the production files are untouched.');
+    out.push('');
+    var runs = [];
+
+    for (var pass = 0; pass < 2; pass++) {
+      var cold = pass === 0;
+      var perCondition = quickMode ? 1 : 3;
+      for (var k = 0; k < perCondition; k++) {
+        if (!running) { throw new Error('stopped'); }
+        $('status').textContent = (cold ? 'cold' : 'warm') + ' run ' + (k + 1) + ' of ' +
+          perCondition + ' — scripts…';
+        var boot = await bootOnce(cold, k + 1);
+        var images = await imageTimings(cold, k + 1);
+        var sprites = await spriteTimings(boot ? document.getElementById('bootFrame').contentWindow : null,
+          cold, k + 1);
+        boot.images = images;
+        boot.sprites = sprites;
+        runs.push(boot);
+        $('status').textContent = (cold ? 'cold' : 'warm') + ' run ' + (k + 1) + ' of 3 done';
+        await sleep(50);
+      }
+    }
+
+    function summarize(list) {
+      var html = [], scripts = [], phases = {};
+      list.forEach(function (r) {
+        html.push(r.htmlMs);
+        scripts.push(r.scriptsMs);
+        for (var key in r.phases) {
+          if (typeof r.phases[key] !== 'number') { continue; }
+          phases[key] = phases[key] || [];
+          phases[key].push(r.phases[key]);
+        }
+      });
+      var med = function (a) {
+        a = a.slice().sort(function (x, y) { return x - y; });
+        return a[Math.floor(a.length / 2)];
+      };
+      var out = ['### ' + (list[0].cold ? 'cold cache' : 'warm cache') + ' — ' + list.length +
+        ' runs, median of each phase'];
+      out.push('| phase | ms |');
+      out.push('| --- | --- |');
+      out.push('| index.html (network + text) | ' + f(med(html), 0) + ' |');
+      out.push('| all 14 scripts (fetch + parse + run) | ' + f(med(scripts), 1) + ' |');
+      for (var key in phases) {
+        out.push('| ' + key + ' | ' + f(med(phases[key]), 3) + ' |');
+      }
+      out.push('| sum to the first frame | ' + f(med(list.map(function (r) { return r.toFirst; })), 1) + ' |');
+      return out;
+    }
+
+    var coldRuns = runs.filter(function (r) { return r.cold; });
+    var warmRuns = runs.filter(function (r) { return !r.cold; });
+
+    out = out.concat(summarize(coldRuns));
+    out.push('');
+    out = out.concat(summarize(warmRuns));
+    out.push('');
+
+    out.push('### every script, cold run 1');
+    out.push('| script | fetch+parse+run | network wait | download | parse+execute | KB |');
+    out.push('| --- | --- | --- | --- | --- | --- |');
+    coldRuns[0].scripts.forEach(function (s) {
+      out.push('| ' + s.name + ' | ' + f(s.total, 2) + ' | ' + f(s.net, 2) + ' | ' +
+        f(s.dl, 2) + ' | ' + f(s.parseExec, 2) + ' | ' + Math.round(s.bytes / 1024) + ' |');
+    });
+    out.push('');
+    out.push('### images — download and decode, cold against warm');
+    var ci = coldRuns[0].images;
+    var wi = warmRuns[0].images;
+    out.push('| image | KB | cold download | cold decode | warm download | warm decode |');
+    out.push('| --- | --- | --- | --- | --- | --- |');
+    for (var j = 0; j < ci.length; j++) {
+      out.push('| ' + ci[j].name + ' | ' + ci[j].kb + ' | ' + f(ci[j].dl, 1) + ' | ' +
+        f(ci[j].decode, 2) + ' | ' + f(wi[j].dl, 2) + ' | ' + f(wi[j].decode, 2) + ' |');
+    }
+    out.push('');
+    out.push('### the cut-out, trim, scale and centring of a painted sheet (game\'s own code)');
+    out.push('| creature | ms | poses |');
+    out.push('| --- | --- | --- |');
+    coldRuns[0].sprites.forEach(function (s) {
+      out.push('| ' + s.id + ' | ' + f(s.ms, 1) + ' | ' + s.poses + ' |');
+    });
+    out.push('');
+    out.push('### every run, raw');
+    out.push('| cache | run | html | scripts | first frame | sum | canvas |');
+    out.push('| --- | --- | --- | --- | --- | --- | --- |');
+    runs.forEach(function (r) {
+      out.push('| ' + (r.cold ? 'cold' : 'warm') + ' | ' + r.run + ' | ' + f(r.htmlMs, 0) + ' | ' +
+        f(r.scriptsMs, 1) + ' | ' + f(r.phases.firstFrame, 3) + ' | ' + f(r.toFirst, 0) + ' | ' +
+        r.canvas.w + '×' + r.canvas.h + ' |');
+    });
+    out.push('');
+    out.push('### limits');
+    out.push('- this page rebuilds the sequence; the real boot in perf.html reported 31.9 s to the');
+    out.push('  first frame, and the sums here are the evidence for where that time can be spent;');
+    out.push('- the parse+execute column is the script\'s onload minus its response, so it includes any');
+    out.push('  work the browser did between them, not only the parser;');
+    out.push('- sprite cut-out is measured for five creatures, not all sixteen the title screen may touch;');
+    out.push('- the display cadence and frame() cost are in /perf.html, not here.');
+
+    $('out').textContent = out.join('\n');
+    window.__soulHarvestStartup = out.join('\n');
+    $('status').textContent = 'done — the timeline is below.';
+  }
+
+  var quickMode = false;
+
+  function start(quick) {
+    if (running) { return; }
+    quickMode = !!quick;
+    running = true;
+    $('go').disabled = true;
+    $('quick').disabled = true;
+    $('stop').disabled = false;
+    runAll().catch(function (e) {
+      $('out').textContent = 'The run stopped: ' + (e && e.message ? e.message : e);
+      $('status').textContent = 'stopped';
+    }).then(function () {
+      running = false;
+      $('go').disabled = false;
+      $('quick').disabled = false;
+      $('stop').disabled = true;
+    });
+  }
+
+  $('go').addEventListener('click', function () { start(false); });
+  $('quick').addEventListener('click', function () { start(true); });
+
+  $('stop').addEventListener('click', function () {
+    running = false;
+    $('status').textContent = 'stopping after the current phase…';
+  });
+
+  $('copy').addEventListener('click', function () {
+    var text = $('out').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        $('status').textContent = 'copied';
+      }, function () { window.prompt('Copy:', text); });
+    } else { window.prompt('Copy:', text); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Soul Harvest — production baseline (Order 010)</title>
+<style>
+  :root { --bg:#0b0f0d; --panel:#141a17; --line:#22302a; --ink:#e8f2ec; --dim:#8fa79b;
+          --mint:#8ef0c0; --gold:#e0b465; --warn:#f0916b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 14px/1.5 "Avenir Next", system-ui, -apple-system, sans-serif;
+    padding: 12px 12px 40px; -webkit-text-size-adjust: 100%; }
+  h1 { font: 500 19px/1.2 Baskerville, Georgia, serif; margin: 0 0 2px; }
+  h2 { font: 600 10px/1.2 "Avenir Next", system-ui, sans-serif; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--gold); margin: 0 0 8px; }
+  p { margin: 0 0 8px; color: var(--dim); font-size: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: 600 12px/1 "Avenir Next", system-ui, sans-serif; color: var(--ink);
+    background: #1c2723; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+    min-height: 38px; }
+  button.primary { background: #1f3d31; border-color: #2f6350; color: var(--mint); }
+  button:disabled { opacity: .45; }
+  .stage { width: 390px; max-width: 100%; margin: 0 auto; }
+  iframe { width: 390px; height: 844px; border: 0; border-radius: 12px;
+    display: block; background: #040a07; }
+  /* the game's own viewport is measured at 390: on a phone that narrow the page
+     drops its side padding so the iframe is exactly 390 wide */
+  @media (max-width: 430px) {
+    body { padding-left: 0; padding-right: 0; }
+  }
+  /* the bar over the game while a session runs, so Stop is never hidden */
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: none;
+    align-items: center; gap: 10px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(12, 20, 16, 0.94); border-top: 1px solid var(--line); z-index: 10; }
+  body.recording #bar { display: flex; }
+  #bar span { flex: 1 1 auto; font: 11px/1.3 ui-monospace, Menlo, monospace;
+    color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #bar button { min-height: 34px; padding: 8px 12px; }
+  pre { margin: 0; font: 10.5px/1.45 ui-monospace, Menlo, monospace; color: var(--ink);
+    white-space: pre-wrap; word-break: break-word; }
+  .status { font-size: 12px; color: var(--dim); min-height: 18px; }
+  .tag { display: inline-block; font: 600 9.5px/1 ui-monospace, Menlo, monospace;
+    letter-spacing: .08em; color: var(--gold); border: 1px solid var(--line);
+    border-radius: 999px; padding: 3px 7px; }
+  /* while a session runs only the game is on the page — the iframe is the whole
+     viewport at its own 390 × 844, so its frames are drawn, not throttled */
+  body.recording { padding: 0; overflow: hidden; }
+  body.recording .card:not(.stage) { display: none; }
+  body.recording .stage { width: 390px; max-width: none; margin: 0; }
+  /* during a session the page's own heading and intro go too, or they push the
+     game's 390 × 844 picture down under the bar */
+  body.recording > h1,
+  body.recording > p { display: none; }
+</style>
+</head>
+<body>
+
+<h1>Production baseline — as it is</h1>
+<p>Order 010. This page does not change the game: it embeds <code>index.html</code> unchanged in an
+iframe of 390 × 844, wraps the game's own frame call to time it, and writes what it saw. The game's
+renderer, effects, counts and fixed step are untouched.</p>
+
+<div class="card">
+  <h2>Session</h2>
+  <div class="row">
+    <button id="auto" class="primary">Run the scripted session</button>
+    <button id="manual">Record 60 s</button>
+    <button id="stop" disabled>Stop</button>
+    <button id="copy">Copy JSON</button>
+  </div>
+  <p class="status" id="status">Waiting — the game is loaded below.</p>
+  <p class="status" id="fitNote"></p>
+  <p>A session plays the game for a fixed time and then <strong>pauses</strong> it;
+  <strong>Stop</strong> pauses it at once and a watchdog pauses it after six minutes.
+  The game is not left playing when a session is over.</p>
+</div>
+
+<div class="card stage">
+  <iframe id="gameFrame" width="390" height="844" title="Soul Harvest, unchanged"
+    src="index.html"></iframe>
+</div>
+
+<div class="card">
+  <h2>Result</h2>
+  <pre id="out">The session has not run yet.</pre>
+</div>
+
+<!-- while a session runs the game fills the page: this bar keeps Stop reachable -->
+<div id="bar">
+  <span id="barStatus">—</span>
+  <button id="barStop" disabled>Stop</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var ifr = $('gameFrame');
+  var status = $('status');
+  var CAP = 30000;
+
+  var tsA = new Float64Array(CAP), durA = new Float64Array(CAP);
+  var enA = new Uint16Array(CAP), buA = new Uint32Array(CAP);
+  var paA = new Uint32Array(CAP), txA = new Uint16Array(CAP);
+  var flA = new Uint8Array(CAP), seA = new Uint8Array(CAP);
+  var n = 0;
+  var running = false;
+  var wrapped = false;
+  var w = null, S = null, now = null;
+  var banner = [];
+  var bannerUntil = 0;
+  var errors = [];
+  var marks = { titleEnd: 0, sessions: [] };
+  var sessionOf = 0;
+  var abort = false;
+  var watchdog = null;
+
+  var FLAG_PLAY = 1, FLAG_MENU = 2, FLAG_BOSS = 4, FLAG_HITSTOP = 8;
+
+  /* the display's own cadence, measured in this page beside the game, so a
+     throttled display is not mistaken for a slow renderer */
+  var pTicks = 0, pLast = 0, pGaps = [];
+  function parentTick(ts) {
+    if (pTicks > 0) {
+      var g = ts - pLast;
+      if (g > 0 && g < 500) { pGaps.push(g); }
+    }
+    pLast = ts;
+    pTicks++;
+    requestAnimationFrame(parentTick);
+  }
+  requestAnimationFrame(parentTick);
+
+  function say(t) {
+    status.textContent = t;
+    var bar = $('barStatus');
+    if (bar) { bar.textContent = t; }
+  }
+
+  /* the game's own loop runs for as long as its page is loaded: stopping a
+     session has to stop the game too, or "done" leaves it playing for ever */
+  function haltGame() {
+    try {
+      var gw = ifr.contentWindow && ifr.contentWindow.G && ifr.contentWindow.G.game;
+      if (gw && typeof gw.pause === 'function') { gw.pause(); return true; }
+    } catch (e) { /* nothing to halt */ }
+    return false;
+  }
+
+  var ticker = null;
+  function startTicker(label) {
+    var t0 = now();
+    stopTicker();
+    ticker = setInterval(function () {
+      say(label + ' — ' + ((now() - t0) / 1000).toFixed(1) + ' s');
+    }, 250);
+  }
+  function stopTicker() {
+    if (ticker) { clearInterval(ticker); ticker = null; }
+  }
+  function clearWatchdog() {
+    if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+  }
+
+  function clickGame(id) {
+    try {
+      var d = ifr.contentDocument;
+      var el = d && d.getElementById(id);
+      if (!el || el.classList.contains('hidden')) { return false; }
+      el.click();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function menuState(s) {
+    return s === 'title' || s === 'paused' || s === 'shop' || s === 'clear' ||
+      s === 'over' || s === 'victory';
+  }
+
+  function wrap() {
+    if (wrapped) { return true; }
+    w = ifr.contentWindow;
+    if (!w || !w.G || !w.G.game || !w.G.gameState) { return false; }
+    S = w.G.gameState;
+    now = w.performance.now.bind(w.performance);
+    var gw = w.G.game;
+    if (!gw || typeof gw.frame !== 'function') { return false; }
+    var orig = gw.frame;
+    gw.frame = function (ts) {
+      if (!running || n >= CAP) { return orig.call(gw, ts); }
+      var hit = S.hitStop > 0;
+      var t0 = now();
+      orig.call(gw, ts);
+      var t1 = now();
+      var i = n++;
+      tsA[i] = ts;
+      durA[i] = t1 - t0;
+      enA[i] = S.enemies ? S.enemies.length : 0;
+      buA[i] = (S.bullets ? S.bullets.length : 0) + (S.ebullets ? S.ebullets.length : 0);
+      paA[i] = S.parts ? S.parts.length : 0;
+      txA[i] = S.texts ? S.texts.length : 0;
+      var f = 0;
+      if (S.state === 'playing' || S.state === 'dying' || S.state === 'clearing') { f |= FLAG_PLAY; }
+      if (menuState(S.state)) { f |= FLAG_MENU; }
+      if (S.boss) { f |= FLAG_BOSS; }
+      if (hit) { f |= FLAG_HITSTOP; }
+      flA[i] = f;
+      seA[i] = sessionOf;
+      if (ts < bannerUntil) { bannerAt(i, ts); }
+    };
+    wrapped = true;
+    if (w.addEventListener) {
+      w.addEventListener('error', function (e) {
+        if (errors.length < 40) { errors.push(String((e && e.message) || 'an error')); }
+      });
+    }
+    return true;
+  }
+
+  /* Phase 1: the banner's open state and aria-hidden, frame by frame */
+  function bannerAt(i, ts) {
+    try {
+      var d = ifr.contentDocument;
+      var el = d && d.getElementById('landBanner');
+      if (!el) { banner.push({ t: ts, state: 'missing' }); return; }
+      var open = el.classList.contains('open');
+      var aria = el.getAttribute('aria-hidden');
+      var last = banner[banner.length - 1];
+      if (!last || last.open !== open || last.aria !== aria) {
+        banner.push({ t: ts, open: open, aria: aria });
+      }
+    } catch (e) { /* the frame itself is still measured */ }
+  }
+
+  function begin() {
+    if (!wrap()) { say('The game is not ready yet — wait for the title screen.'); return false; }
+    n = 0;
+    banner = [];
+    errors = [];
+    marks.sessions = [];
+    sessionOf = 0;
+    abort = false;
+    running = true;
+    $('auto').disabled = true;
+    $('manual').disabled = true;
+    $('stop').disabled = false;
+    $('barStop').disabled = false;
+    document.body.classList.add('recording');
+    fitStage();
+    startTicker('recording');
+    clearWatchdog();
+    /* a session can never run for ever: if every other end fails, this one */
+    watchdog = setTimeout(function () {
+      abort = true;
+      stopTicker();
+      say('the watchdog stopped the session after six minutes');
+      end();
+      report('stopped by the watchdog after six minutes');
+    }, 6 * 60 * 1000);
+    return true;
+  }
+
+  function end() {
+    running = false;
+    stopTicker();
+    clearWatchdog();
+    $('auto').disabled = false;
+    $('manual').disabled = false;
+    $('stop').disabled = true;
+    $('barStop').disabled = true;
+    document.body.classList.remove('recording');
+    fitStage();
+    /* the measurement is over: the game is paused rather than left playing */
+    haltGame();
+  }
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function gameReady() {
+    return !!(ifr.contentWindow && ifr.contentWindow.G && ifr.contentWindow.G.game &&
+      ifr.contentWindow.G.gameState && ifr.contentWindow.G.ui);
+  }
+
+  function waitReady() {
+    return new Promise(function (resolve, reject) {
+      var started = Date.now();
+      var check = function () {
+        if (gameReady() && wrap()) { resolve(true); return; }
+        if (Date.now() - started > 20000) { reject(new Error('the game did not come up in 20 s')); return; }
+        setTimeout(check, 120);
+      };
+      check();
+    });
+  }
+
+  async function scripted() {
+    if (!begin()) { return; }
+    var sessions = 3;
+    var per = 45000;
+    try {
+      say('title screen, 4 s…');
+      await sleep(4000);
+      marks.titleEnd = now();
+
+      for (var s = 0; s < sessions; s++) {
+        if (abort) { break; }
+        sessionOf = s + 1;
+        say('session ' + (s + 1) + ' of ' + sessions + ' — title, 6 s…');
+        await sleep(6000);
+        if (abort) { break; }
+        /* the trace begins before the tap, so the banner's opening is a recorded
+           transition and not the first frame of the trace */
+        bannerUntil = now() + 9000;
+        await sleep(250);
+        say('session ' + (s + 1) + ' of ' + sessions + ' — a run…');
+        var startN = n;
+        clickGame('btnPlay');
+        var retries = 0;
+        var paused = false;
+        var started = now();
+        startTicker('session ' + (s + 1) + ' of ' + sessions + ' — playing');
+        while (!abort && now() - started < per) {
+          await sleep(250);
+          var st = S.state;
+          if (st === 'over' && retries < 2) {
+            retries++;
+            clickGame('btnRetry');
+            bannerUntil = now() + 9000;
+            clickGame('btnPlay');
+            startTicker('session ' + (s + 1) + ' of ' + sessions + ', restart ' + retries);
+          } else if (st === 'title' && retries < 2) {
+            retries++;
+            bannerUntil = now() + 9000;
+            clickGame('btnPlay');
+          } else if (st === 'over') {
+            /* the run has ended and there is nothing left to restart: end the
+               session here rather than waiting out the clock on a death screen */
+            say('session ' + (s + 1) + ' of ' + sessions + ' — the run has ended');
+            break;
+          }
+          if (!paused && now() - started > per * 0.6) {
+            paused = true;
+            say('session ' + (s + 1) + ' of ' + sessions + ' — the pause menu');
+            clickGame('pauseBtn');
+            await sleep(2500);
+            clickGame('btnResume');
+            startTicker('session ' + (s + 1) + ' of ' + sessions + ' — playing');
+          }
+        }
+        stopTicker();
+        marks.sessions[s] = n - startN;
+        await sleep(600);
+      }
+      say('done, measuring…');
+      end();
+      report(abort ? 'stopped by hand or by the watchdog' :
+        'three sessions, each a land start and up to 45 s of play, the pause menu once, ' +
+        'up to two restarts on death');
+    } catch (e) {
+      end();
+      $('out').textContent = 'The session failed: ' + (e && e.message ? e.message : e);
+    }
+  }
+
+  async function manual() {
+    if (!begin()) { return; }
+    say('recording 60 s — play the game now');
+    startTicker('recording');
+    var started = now();
+    while (!abort && now() - started < 60000) { await sleep(250); }
+    end();
+    report('60 s of whatever was played');
+  }
+
+  /* --------------------------------------------------------------- numbers */
+
+  function pct(list, p) {
+    if (!list.length) { return NaN; }
+    var a = list.slice().sort(function (x, y) { return x - y; });
+    var i = (a.length - 1) * p;
+    var lo = Math.floor(i), hi = Math.ceil(i);
+    if (lo === hi) { return a[lo]; }
+    return a[lo] + (a[hi] - a[lo]) * (i - lo);
+  }
+
+  function f(v, d) {
+    d = d === undefined ? 2 : d;
+    return isFinite(v) ? v.toFixed(d) : '—';
+  }
+
+  /* the frame timestamps of every frame a predicate accepts: their gaps are the
+     frame time the display actually produced, which is the number that counts */
+  function sel(pred) {
+    var out = [];
+    for (var i = 0; i < n; i++) { if (pred(flA[i], i, seA[i])) { out.push(tsA[i]); } }
+    return out;
+  }
+
+  /* the same frames' frame() durations, for the aggregate means */
+  function durSel(pred) {
+    var out = [];
+    for (var i = 0; i < n; i++) { if (pred(flA[i], i, seA[i])) { out.push(durA[i]); } }
+    return out;
+  }
+
+  function gapsOf(list) {
+    var out = [];
+    for (var i = 1; i < list.length; i++) { out.push(list[i] - list[i - 1]); }
+    return out;
+  }
+
+  function counts(arr, pred) {
+    var out = [];
+    for (var i = 0; i < n; i++) { if (pred(flA[i], i)) { out.push(arr[i]); } }
+    return out;
+  }
+
+  function maxOf(list) {
+    var m = 0;
+    for (var i = 0; i < list.length; i++) { if (list[i] > m) { m = list[i]; } }
+    return m;
+  }
+
+  function line(list) {
+    if (list.length < 2) { return 'frames ' + list.length; }
+    var g = gapsOf(list);
+    var long20 = 0, long33 = 0, long50 = 0;
+    for (var i = 0; i < g.length; i++) {
+      if (g[i] > 20) { long20++; }
+      if (g[i] > 33.4) { long33++; }
+      if (g[i] > 50) { long50++; }
+    }
+    return 'frames ' + list.length + ' · p50 ' + f(pct(g, 0.5), 1) + ' ms · p95 ' +
+      f(pct(g, 0.95), 1) + ' ms · p99 ' + f(pct(g, 0.99), 1) + ' ms · max ' +
+      f(maxOf(g), 1) + ' ms · ' + f(1000 / pct(g, 0.5), 1) + ' fps at p50, ' +
+      f(1000 / mean(g), 1) + ' fps mean · >20 ms ' + long20 + ' · >33 ms ' + long33 +
+      ' · >50 ms ' + long50;
+  }
+
+  function mean(list) {
+    if (!list.length) { return NaN; }
+    var s = 0;
+    for (var i = 0; i < list.length; i++) { s += list[i]; }
+    return s / list.length;
+  }
+
+  function sum(list) {
+    var s = 0;
+    for (var i = 0; i < list.length; i++) { s += list[i]; }
+    return s;
+  }
+
+  function fpsOf() { return ''; }
+
+  function distribution(list) {
+    if (list.length < 2) { return 'no frames'; }
+    var g = gapsOf(list);
+    var buckets = [0, 0, 0, 0, 0, 0];
+    for (var i = 0; i < g.length; i++) {
+      var v = g[i];
+      if (v <= 17) { buckets[0]++; }
+      else if (v <= 20) { buckets[1]++; }
+      else if (v <= 25) { buckets[2]++; }
+      else if (v <= 33.4) { buckets[3]++; }
+      else if (v <= 50) { buckets[4]++; }
+      else { buckets[5]++; }
+    }
+    var total = g.length || 1;
+    var names = ['≤17 ms (60 fps)', '17–20 ms', '20–25 ms', '25–33 ms (30 fps)', '33–50 ms', '>50 ms'];
+    var out = [];
+    for (var k = 0; k < buckets.length; k++) {
+      out.push(names[k] + ': ' + buckets[k] + ' (' + f(buckets[k] / total * 100, 1) + '%)');
+    }
+    return out.join(' · ');
+  }
+
+  function startup() {
+    var lines = [];
+    try {
+      var p = w.performance;
+      var nav = p.getEntriesByType ? p.getEntriesByType('navigation')[0] : null;
+      if (nav) {
+        lines.push('navigation: responseEnd ' + f(nav.responseEnd, 0) + ' ms, ' +
+          'domContentLoaded ' + f(nav.domContentLoadedEventEnd, 0) + ' ms, ' +
+          'load ' + f(nav.loadEventEnd, 0) + ' ms');
+      } else {
+        lines.push('navigation: not exposed by this browser');
+      }
+      var res = p.getEntriesByType ? p.getEntriesByType('resource') : [];
+      var scripts = 0, images = 0, imageMs = 0, scriptMs = 0, largest = 0, largestName = '';
+      var bytes = 0;
+      for (var i = 0; i < res.length; i++) {
+        var e = res[i];
+        bytes += e.transferSize || e.encodedBodySize || 0;
+        if (e.initiatorType === 'script') { scripts++; scriptMs += e.duration; }
+        if (e.initiatorType === 'img') { images++; imageMs += e.duration; }
+        if (e.duration > largest) { largest = e.duration; largestName = e.name; }
+      }
+      lines.push('scripts: ' + scripts + ', ' + f(scriptMs, 0) + ' ms in total');
+      lines.push('images: ' + images + ', ' + f(imageMs, 0) + ' ms to load; ' +
+        'largest ' + f(largest, 0) + ' ms (' + String(largestName).split('/').pop() + ')');
+      lines.push('transfer: ' + f(bytes / 1024, 0) + ' KB (local files report 0 when served from disk)');
+      if (n > 0) {
+        lines.push('first measured frame at ' + f(tsA[0], 0) + ' ms after navigation start');
+      }
+      lines.push('the title screen was already up at the first recorded frame (' +
+        f(tsA[0], 0) + ' ms)');
+      var cv = ifr.contentDocument.getElementById('game');
+      if (cv) {
+        lines.push('canvas ' + cv.width + ' × ' + cv.height + ' device px, backing store ' +
+          f(cv.width * cv.height * 4 / 1048576, 1) + ' MB');
+      }
+    } catch (e) {
+      lines.push('startup could not be read: ' + (e && e.message ? e.message : e));
+    }
+    return lines;
+  }
+
+  function memory() {
+    var lines = [];
+    try {
+      var m = w.performance.memory;
+      if (!m) { lines.push('heap: not exposed by this browser (Safari and Firefox do not)'); }
+      else {
+        lines.push('heap used: ' + f(m.usedJSHeapSize / 1048576, 1) + ' MB of ' +
+          f(m.totalJSHeapSize / 1048576, 1) + ' MB total, limit ' +
+          f(m.jsHeapSizeLimit / 1048576, 0) + ' MB');
+      }
+      var gl = ifr.contentDocument.createElement('canvas').getContext('webgl2');
+      if (gl) {
+        var info = gl.getExtension('WEBGL_debug_renderer_info');
+        lines.push('GPU: ' + (info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'hidden by the browser'));
+      } else {
+        lines.push('GPU: WebGL2 not available');
+      }
+      if (pGaps.length > 1) {
+        lines.push('display cadence measured beside the game: p50 ' + f(pct(pGaps, 0.5), 1) +
+          ' ms, p95 ' + f(pct(pGaps, 0.95), 1) + ' ms, ' + f(1000 / pct(pGaps, 0.5), 1) +
+          ' fps at p50, over ' + pGaps.length + ' frames');
+      }
+    } catch (e) { lines.push('memory could not be read: ' + e); }
+    return lines;
+  }
+
+  function bannerTrace() {
+    if (!banner.length) { return ['banner: not sampled (no land start was observed)']; }
+    var lines = [];
+    var opened = 0, closed = 0, wrongAria = 0;
+    var edges = [];
+    for (var i = 0; i < banner.length; i++) {
+      var b = banner[i];
+      if (b.open && b.aria !== 'false') { wrongAria++; }
+      if (!b.open && b.aria !== 'true') { wrongAria++; }
+      if (i > 0 && b.open !== banner[i - 1].open) {
+        if (b.open) { opened++; } else { closed++; }
+        edges.push('  t=' + f(b.t / 1000, 2) + ' s → open=' + b.open +
+          ', aria-hidden="' + b.aria + '"');
+      }
+    }
+    lines.push('banner: ' + banner.length + ' samples, ' + opened + ' openings, ' + closed +
+      ' closings, ' + wrongAria + ' samples where aria-hidden disagreed with the panel');
+    if (edges.length > 8) {
+      lines = lines.concat(edges.slice(0, 4));
+      lines.push('  …');
+      lines = lines.concat(edges.slice(edges.length - 4));
+    } else {
+      lines = lines.concat(edges);
+    }
+    return lines;
+  }
+
+  function report(what) {
+    var out = [];
+    var all = sel(function () { return true; });
+    var play = sel(function (fl) { return (fl & FLAG_PLAY) !== 0; });
+    var menu = sel(function (fl) { return (fl & FLAG_MENU) !== 0; });
+    var boss = sel(function (fl) { return (fl & FLAG_BOSS) !== 0; });
+    var hit = sel(function (fl) { return (fl & FLAG_HITSTOP) !== 0; });
+    var playDur = durSel(function (fl) { return (fl & FLAG_PLAY) !== 0; });
+    var hitDur = durSel(function (fl) { return (fl & FLAG_HITSTOP) !== 0; });
+    var allDur = durSel(function () { return true; });
+
+    var en = counts(enA, function () { return true; });
+    var bu = counts(buA, function () { return true; });
+    var pa = counts(paA, function () { return true; });
+    var tx = counts(txA, function (fl) { return (fl & FLAG_PLAY) !== 0; });
+
+    var paTop = pct(pa, 0.9);
+    var heavy = sel(function (fl, i) {
+      return paA[i] >= paTop && (fl & FLAG_HITSTOP) === 0 && (fl & FLAG_PLAY) !== 0;
+    });
+
+    out.push('# Soul Harvest — production baseline, this browser');
+    out.push('');
+    out.push('session: ' + what);
+    out.push('user agent: ' + w.navigator.userAgent);
+    out.push('platform: ' + (w.navigator.userAgentData ? w.navigator.userAgentData.platform : w.navigator.platform) +
+      ' · CPU threads: ' + (w.navigator.hardwareConcurrency || 'unknown') +
+      ' · device memory: ' + (w.navigator.deviceMemory || 'not exposed'));
+    out.push('viewport (the game\'s own): ' + w.innerWidth + ' × ' + w.innerHeight + ' px, ratio ' +
+      (w.devicePixelRatio || 1));
+    out.push('clock: performance.now() resolves to 1 ms here, so one frame() call (under 2 ms) is ' +
+      'only measurable in aggregate. The frame intervals below are the real frame time, and the ' +
+      'frame() means are sums over hundreds of frames.');
+    out.push('');
+    if (n === 0) {
+      out.push('no frames at all: the game was never drawn, so the page ran in the background or ' +
+        'from a document that was never on screen — nothing below measures the game');
+      out.push('');
+    }
+    out.push('## startup and asset loading');
+    out = out.concat(startup());
+    out.push('');
+    out.push('## the whole recording, by frame intervals');
+    out.push(line(all));
+    out.push(distribution(all));
+    out.push('## a land being fought');
+    out.push(line(play));
+    out.push(distribution(play));
+    out.push('## a screen or a menu');
+    out.push(line(menu));
+    out.push('## a boss on the field');
+    out.push(boss.length ? line(boss) : 'not reached in this session');
+    out.push('## hit-stop frames (drawn, not stepped: render only)');
+    out.push(line(hit));
+    out.push('');
+    out.push('## frame() itself, summed over many frames');
+    out.push('a land: ' + playDur.length + ' frames, ' + f(sum(playDur), 1) + ' ms in total, mean ' +
+      f(mean(playDur), 3) + ' ms a frame');
+    out.push('hit-stop: ' + hitDur.length + ' frames, ' + f(sum(hitDur), 1) + ' ms in total, mean ' +
+      f(mean(hitDur), 3) + ' ms a frame');
+    out.push('every frame: ' + allDur.length + ' frames, ' + f(sum(allDur), 1) + ' ms in total, mean ' +
+      f(mean(allDur), 3) + ' ms a frame');
+    if (play.length > 1 && playDur.length) {
+      var wall = play[play.length - 1] - play[0];
+      out.push('inside frame(): ' + f(sum(playDur) / wall * 100, 2) + '% of the wall time a land was ' +
+        'being fought; the rest is the display\'s cadence and the page between frames');
+    }
+    out.push('## dropped frames, against the measured cadence');
+    var g2 = gapsOf(play);
+    var cadence = g2.length ? pct(g2, 0.5) : NaN;
+    var late = 0, veryLate = 0;
+    for (var i2 = 0; i2 < g2.length; i2++) {
+      if (g2[i2] > cadence * 1.5) { late++; }
+      if (g2[i2] > cadence * 2.5) { veryLate++; }
+    }
+    out.push('cadence p50 ' + f(cadence, 1) + ' ms; frames over 1.5x it: ' + late + ' of ' +
+      g2.length + '; over 2.5x it: ' + veryLate);
+    out.push('a 30 Hz display makes every 33 ms frame look late to a 60 Hz rule, so the threshold here ' +
+      'is the measured cadence, not 16.7 ms');
+    out.push('');
+    out.push('## frame() at a usable resolution: means of 60-frame windows');
+    var windows = [];
+    for (var w0 = 0; w0 + 60 <= playDur.length; w0 += 60) {
+      windows.push(mean(playDur.slice(w0, w0 + 60)));
+    }
+    if (windows.length > 1) {
+      out.push('window means: p50 ' + f(pct(windows, 0.5), 3) + ' ms, p95 ' +
+        f(pct(windows, 0.95), 3) + ' ms, p99 ' + f(pct(windows, 0.99), 3) + ' ms, max ' +
+        f(maxOf(windows), 3) + ' ms over ' + windows.length + ' windows; the clock\'s 1 ms ' +
+        'resolution is averaged out');
+    } else {
+      out.push('too few frames for 60-frame windows');
+    }
+    out.push('');
+    out.push('## update and render, separated');
+    if (playDur.length && hitDur.length) {
+      out.push('render-only ≈ ' + f(mean(hitDur), 3) + ' ms (hit-stop frames, drawn not stepped)');
+      out.push('update ≈ ' + f(mean(playDur) - mean(hitDur), 3) + ' ms — a subtraction, not ' +
+        'instrumentation: the game does not export update and render, and its frame() is the only ' +
+        'thing a page can time');
+    } else {
+      out.push('no hit-stop frame was recorded, so update and render cannot be told apart here');
+    }
+    out.push('');
+    out.push('## repeatability, per session');
+    for (var s = 0; s < (marks.sessions.length || 0); s++) {
+      var one = sel(function (fl, i, sid) {
+        return sid === s + 1 && (fl & FLAG_PLAY) !== 0;
+      });
+      out.push('session ' + (s + 1) + ': ' + (marks.sessions[s] || 0) + ' frames, a land ' +
+        (one.length > 1 ? f(pct(gapsOf(one), 0.5), 1) + ' ms at p50, ' +
+          f(1000 / pct(gapsOf(one), 0.5), 1) + ' fps at p50' : 'not measured'));
+    }
+    if (!marks.sessions.length) { out.push('only one recording was taken'); }
+    out.push('');
+    out.push('## counts, a land being fought');
+    out.push('enemies: p50 ' + f(pct(en, 0.5), 0) + ', p95 ' + f(pct(en, 0.95), 0) + ', max ' + maxOf(en));
+    out.push('projectiles: p50 ' + f(pct(bu, 0.5), 0) + ', p95 ' + f(pct(bu, 0.95), 0) + ', max ' + maxOf(bu));
+    out.push('particles: p50 ' + f(pct(pa, 0.5), 0) + ', p95 ' + f(pct(pa, 0.95), 0) + ', max ' + maxOf(pa));
+    out.push('floating texts: p50 ' + f(pct(tx, 0.5), 0) + ', p95 ' + f(pct(tx, 0.95), 0) + ', max ' + maxOf(tx));
+    out.push('the heaviest 10% of frames by particles: ' +
+      (heavy.length > 1 ? line(heavy) : 'too few to tell apart'));
+    out.push('');
+    out.push('## memory');
+    out = out.concat(memory());
+    out.push('');
+    out.push('## the land banner, verified while it opens and closes (Order 009)');
+    out = out.concat(bannerTrace());
+    out.push('');
+    out.push('## errors seen in the game\'s own window');
+    out.push(errors.length ? errors.join('\n') : 'none');
+    out.push('');
+    out.push('## what this page cannot say');
+    out.push('- one browser and one machine: desktop Firefox, desktop Chromium, Android Chrome and a ' +
+      'standalone iPhone Safari are untested until this page is opened there (/perf.html, Run three ' +
+      'sessions or Record 60 s);');
+    out.push('- the GPU line is what the browser admits, not a verified renderer model;');
+    out.push('- the game\'s counts are read, never set: no scenario forces a maximum or a boss;');
+    out.push('- the harness adds one wrapper around frame() and swaps no game code.');
+
+    $('out').textContent = out.join('\n');
+    window.__soulHarvestBaseline = out.join('\n');
+    say('done — ' + n + ' frames recorded; the result is below.');
+  }
+
+  $('auto').addEventListener('click', scripted);
+  $('manual').addEventListener('click', manual);
+  function stopSession() {
+    if (!running) {
+      say('nothing is recording');
+      return;
+    }
+    abort = true;
+    stopTicker();
+    say('stopped — the game is paused');
+    end();
+    report('stopped by hand');
+  }
+
+  $('stop').addEventListener('click', stopSession);
+  $('barStop').addEventListener('click', stopSession);
+  $('copy').addEventListener('click', function () {
+    var text = $('out').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { say('copied'); },
+        function () { window.prompt('Copy:', text); });
+    } else { window.prompt('Copy:', text); }
+  });
+
+  /* the game's iframe is always 390 × 844, whichever window the harness runs
+     in; the picture of it is scaled down to fit, so a screenshot of a small
+     window still shows the whole game, at its own 390 × 844 */
+  function fitStage() {
+    /* the bar at the bottom is part of the window while a session runs */
+    var chrome = document.body.classList.contains('recording') ? 56 : 0;
+    var s = Math.min(window.innerWidth / 390, (window.innerHeight - chrome) / 844, 1);
+    var stage = document.querySelector('.stage');
+    stage.style.transformOrigin = 'top left';
+    stage.style.transform = 'scale(' + s + ')';
+    stage.style.width = Math.round(390 * s) + 'px';
+    stage.style.height = Math.round(844 * s) + 'px';
+    $('fitNote').textContent = 'The game\'s own viewport is 390 × 844; this window is ' +
+      window.innerWidth + ' × ' + window.innerHeight + ', so the picture below is drawn at ' +
+      Math.round(s * 100) + '% to fit it whole.';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  ifr.addEventListener('load', function () {
+    waitReady().then(function () {
+      say('The game is ready at ' + ifr.contentWindow.innerWidth + ' × ' +
+        ifr.contentWindow.innerHeight + '. Run the scripted session, or Record 60 s on a phone.');
+    }).catch(function (e) {
+      say('Not ready: ' + e.message);
+      $('out').textContent = 'The game did not come up in the iframe: ' + e.message;
+    });
+  });
+})();
+</script>
+</body>
+</html>
