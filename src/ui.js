@@ -265,7 +265,7 @@
       write('best', el.bestLine, 'Deepest descent \u00b7 Land ' + romanFor(S.best) +
         (S.best > 4 ? ' \u00b7 cycle ' + (Math.floor((S.best - 1) / 4) + 1) : ''));
     } else {
-      write('best', el.bestLine, 'No soul has been harvested yet');
+      write('best', el.bestLine, 'Dash on gold for a perfect dodge');
     }
     autoFocus();
   }

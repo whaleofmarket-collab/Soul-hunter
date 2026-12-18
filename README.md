@@ -20,6 +20,7 @@ Open `index.html` (or press **Run** in the app).
   by turning — walking the other way, or steering the aim with the right thumb.
 - **JUMP** button (right) — he leaves the ground and gravity brings him back.
 - **DASH** button (below it) — short burst, untouchable while it lasts. Cooldown on the button.
+- **Perfect dodge** — Dash when the warning above a nearby enemy turns gold. Timing it within the last 160 ms of a swing slows time briefly and halves the dash cooldown.
 - **Pause** button (top right) opens the upgrade shop.
 - **Sound** is synthesised, never downloaded. iOS keeps a page silent until it is touched, so the
   first tap or key anywhere unlocks it; the note button mutes, and the side switch must be off.
@@ -178,10 +179,11 @@ slides: its own weight carried from one foot to the other, slow and heavy, with 
 A boss fills its cell almost completely, so a boss sheet wants the largest image the model will give.
 
 **World art** sits under the character sheets on the same screen, with the same mechanism, and a land is
-painted in four layers: `world_woods.png` — the panorama behind the fight; `near_woods.png` — the trees
-and objects standing in it; `ground_woods.png` — the ground the fight happens on; `fore_woods.png` — the
+painted in four layers: `world_woods.jpg` — the panorama behind the fight; `near_woods.jpg` — the trees
+and objects standing in it; `ground_woods.jpg` — the ground the fight happens on; `fore_woods.jpg` — the
 growth at the very front of it. The other lands take the same four names with `plains`, `desert` and
 `mountains` in place of `woods`, so there are sixteen prompts in all.
+The three later lands ship with panoramas only. Add any extra layer names (near, ground, fore) to the corresponding artLayers array in src/levels.js when installing custom images. JPEG files load first, followed by PNG and JPEG files with the longer extension.
 
 The panorama stands whole, as a background. The other three are cut out of their flat magenta backdrop,
 trimmed to what is painted, and tiled along the floor: the trees and objects stand behind the fight at the

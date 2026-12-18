@@ -258,6 +258,7 @@
     p.ky = 0;
     p.dashTime = 0;
     p.dashCd = 0;
+    p.jumpBuffer = p.dashBuffer = 0;
     p.invuln = 1.4;
     if (!isNewRun) { p.hp = Math.min(S.stats.maxHp, p.hp + S.stats.maxHp * 0.3); }
     p.maxShield = S.stats.shieldMax;
@@ -551,7 +552,12 @@
     }
     p.maxShield = st.shieldMax;
 
-    if (G.input.consumeDash()) { dash(); }
+    // Keep an early press through the last few frames of recovery.
+    p.dashBuffer = G.input.consumeDash() ? 0.12 : Math.max(0, p.dashBuffer - dt);
+    if (p.dashBuffer && !p.dashCd && p.dashTime <= 0) {
+      p.dashBuffer = 0;
+      dash();
+    }
 
     var mv = G.input.moveVec();
     var mvLen = Math.abs(mv.x);
@@ -571,7 +577,9 @@
     }
 
     /* he is on the ground now: gravity holds him there and he can leave it */
-    if (G.input.consumeJump() && p.onGround) {
+    p.jumpBuffer = G.input.consumeJump() ? 0.12 : Math.max(0, p.jumpBuffer - dt);
+    if (p.jumpBuffer && p.onGround) {
+      p.jumpBuffer = 0;
       p.vy = -820;
       p.onGround = false;
       puff(p.x, S.floorY, 4, 1.2);
@@ -700,6 +708,12 @@
     S.shake = Math.min(2.5, S.shake + 0.7);
   }
 
+  function inDodgeWindow(e, p) {
+    var reach = e.r + p.r + 18;
+    return e.wt > 0 && e.wt <= 0.16 && e.hp > 0 &&
+      U.dist2(e.x, e.y, p.x, p.y) < reach * reach;
+  }
+
   function dash() {
     var p = S.player;
     if (!p || !p.alive || S.state !== 'playing') { return; }
@@ -708,10 +722,22 @@
     /* the burst carries him along the floor, or the way he is facing */
     var dx = Math.abs(mv.x) > 0.12 ? (mv.x > 0 ? 1 : -1) : (Math.cos(p.aim) >= 0 ? 1 : -1);
     var dy = 0;
+    p.dashStartX = p.x;
+    p.dashStartY = p.y;
     p.dashDX = dx;
     p.dashDY = dy;
     p.dashTime = 0.15;
     p.dashCd = S.stats.dashCd;
+    // Award one refund per dash, even when several swings overlap.
+    for (var i = 0; i < S.enemies.length; i++) {
+      var e = S.enemies[i];
+      if (!inDodgeWindow(e, p)) { continue; }
+      p.dashCd *= 0.5;
+      slowmo(0.42, 0.36);
+      burst(p.x, p.y - 22, 18, '#ffe2a1', 180, 0.42, 2);
+      addText(p.x, p.y - 46, 'PERFECT DODGE', '#ffe4a4', 11);
+      break;
+    }
     p.invuln = Math.max(p.invuln, S.stats.dashInvuln + 0.15);
     burst(p.x, p.y, 9, '#8ef0c0', 130, 0.4, 3);
     G.audio.play('dash');
@@ -1778,6 +1804,14 @@
 
   function addText(x, y, txt, color, size) {
     if (S.texts.length > 26) { return; }
+    // Separate simultaneous hit labels before they start drifting.
+    for (var i = 0; i < S.texts.length; i++) {
+      var other = S.texts[i];
+      if (Math.abs(other.x - x) < 70 && Math.abs(other.y - y) < 16) {
+        y = other.y - 17;
+        i = -1;
+      }
+    }
     S.texts.push({ x: x, y: y, txt: txt, color: color, size: size || 12, life: 0.85, max: 0.85 });
   }
 
@@ -1853,7 +1887,8 @@
     ctx.fillRect(0, 0, S.vw, S.vh * 0.42);
 
     /* the ground runs off into the dark further away */
-    if (!S.farHaze || S.farH !== S.vh) {
+    if (!S.farHaze || S.farH !== S.vh || S.farFog !== lv.fog) {
+      S.farFog = lv.fog;
       S.farH = S.vh;
       var fg = ctx.createLinearGradient(0, 0, 0, S.vh * 0.6);
       fg.addColorStop(0, U.rgba(lv.fog, 0.72));
@@ -2002,7 +2037,17 @@
       ctx.globalAlpha = a;
       ctx.fillStyle = t.color;
       ctx.font = '700 ' + (t.size * z) + 'px "Avenir Next", system-ui, sans-serif';
-      ctx.fillText(String(t.txt), v.sx(t.x), v.sy(t.y) - 26 * z);
+      var label = String(t.txt);
+      var margin = ctx.measureText(label).width / 2 + 5;
+      var y = v.sy(t.y) - 26 * z;
+      // Fade high labels before they cross the health and pause controls.
+      ctx.globalAlpha *= U.clamp((y - 84) / 28, 0, 1);
+      var controls = y > S.vh - 200 ? 86 : 0;
+      var x = U.clamp(v.sx(t.x), margin, S.vw - margin - controls);
+      ctx.strokeStyle = '#041014';
+      ctx.lineWidth = 3;
+      ctx.strokeText(label, x, y);
+      ctx.fillText(label, x, y);
     }
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
@@ -2072,6 +2117,7 @@
     var flick = 0.94 + Math.sin(S.t * 9.3) * 0.03 + Math.sin(S.t * 21.7) * 0.025;
 
     if (S.player && S.player.alive) {
+      add(S.player.x, S.player.y - 26, 132, '#b6eaff', 0.72);
       add(S.player.x, S.player.y, torch.radius * flick, torch.color, torch.alpha);
       if (S.player.muzzle > 0) {
         var mx = S.player.x + Math.cos(S.player.aim) * 24;
@@ -2089,8 +2135,11 @@
       add(S.orbs[i].x, S.orbs[i].y, 64, '#8ef0c0', 0.55);
     }
 
-    /* a bleeding creature gives off no light of its own */
-
+    // Lift nearby silhouettes against the dark floor without lighting the sky.
+    for (var j = 0; j < S.enemies.length; j++) {
+      var enemy = S.enemies[j];
+      add(enemy.x, enemy.y - 20, 72, '#ffe4d5', enemy.wt > 0 ? 0.8 : 0.28);
+    }
     if (S.boss) { add(S.boss.x, S.boss.y, S.boss.r * 3.2, S.boss.eye, 0.5); }
 
     var shotLimit = Math.min(S.ebullets.length, 12);
@@ -2102,6 +2151,58 @@
     ctx.globalCompositeOperation = 'multiply';
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(S.light, 0, 0, lw, lh, 0, 0, S.vw, S.vh);
+    ctx.restore();
+  }
+
+  function drawWarnings(ctx) {
+    var p = S.player;
+    if (!p || !p.alive) { return; }
+    for (var i = 0; i < S.enemies.length; i++) {
+      var e = S.enemies[i];
+      if (!(e.wt > 0)) { continue; }
+      var x = G.view.sx(e.x), y = G.view.sy(e.y) - (e.fly ? 36 : 62) * S.zoom;
+      var ready = !p.dashCd && inDodgeWindow(e, p);
+      ctx.fillStyle = '#130a09';
+      ctx.strokeStyle = ready ? '#fff1aa' : '#ff6745';
+      ctx.lineWidth = ready ? 3 : 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText('!', x, y + 5);
+    }
+  }
+
+  function drawDepth(ctx) {
+    var w = S.vw, h = S.vh, floor = (S.floorY - S.cam.y) * S.zoom;
+    ctx.save();
+    if (S.level && S.level.id === 'woods') {
+      // Soft diagonal moonbeams drift behind actors, anchored to the distant trees.
+      var drift = Math.sin(S.t * 0.25) * 0.025 - S.cam.x * 0.00006;
+      ctx.save();
+      ctx.transform(1, 0, -0.46, 1, w * drift, 0);
+      var shafts = ctx.createLinearGradient(0, 0, w, 0);
+      var clear = 'rgba(147,222,255,0)';
+      shafts.addColorStop(0.28, clear);
+      shafts.addColorStop(0.43, 'rgba(147,222,255,.09)');
+      shafts.addColorStop(0.47, clear);
+      shafts.addColorStop(0.5, 'rgba(147,222,255,.14)');
+      shafts.addColorStop(0.63, clear);
+      shafts.addColorStop(0.77, 'rgba(147,222,255,.09)');
+      shafts.addColorStop(0.81, clear);
+      ctx.fillStyle = shafts;
+      ctx.fillRect(0, 0, w, floor);
+      ctx.restore();
+    }
+    var soil = ctx.createLinearGradient(0, floor - 12, 0, Math.max(floor + 1, h));
+    soil.addColorStop(0, 'rgba(3,10,16,0)');
+    soil.addColorStop(0.45, 'rgba(3,10,16,.47)');
+    soil.addColorStop(1, 'rgba(2,7,12,.95)');
+    ctx.fillStyle = soil;
+    ctx.fillRect(0, floor - 12, w, h);
     ctx.restore();
   }
 
@@ -2126,6 +2227,7 @@
 
     /* the land behind the fight: sky, distance, the floor, the near mass */
     G.backdrop.draw(ctx, S);
+    drawDepth(ctx);
 
     /* everything that has already bled here, lying on the floor */
     for (var d = 0; d < S.decals.length; d++) {
@@ -2189,7 +2291,7 @@
     drawFamiliars(ctx);
     drawBullets(ctx);
     drawParticles(ctx);
-    drawTexts(ctx);
+
 
     /* the dark foreground the camera looks through */
     G.backdrop.drawFront(ctx, S);
@@ -2198,6 +2300,10 @@
 
     drawLighting(ctx);
     drawAtmosphere(ctx);
+    ctx.save();
+    drawWarnings(ctx);
+    drawTexts(ctx);
+    ctx.restore();
     G.input.drawSticks(ctx);
 
     if (ui()) { ui().sync(S); }
@@ -2213,6 +2319,10 @@
     lastTs = ts;
     if (dt > 0.25) { dt = 0.25; }
 
+    // The title illustration is opaque. Avoid drawing a hidden world at 60 Hz.
+    if (S.state === 'title' && document.querySelector('#scr-title:not(.hidden)')) {
+      return;
+    }
     updateMotes(dt);
     S.kick *= Math.pow(0.0001, dt);
     /* when time has been slowed by a death, it climbs back to full speed, in any

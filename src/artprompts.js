@@ -45,7 +45,7 @@
 
   var CREATURES = [
     {
-      id: 'hunter', name: 'The hunter', file: 'hunter_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'hunter', name: 'The hunter', file: 'hunter_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A survival hunter in a long dark moss-green oilskin coat with a torn wet hem, a hood ' +
         'pulled up with the face in shadow and one faint green glowing eye, a red wool scarf over ' +
         'the mouth, a leather vest with brass cartridge shells on a chest strap, a belt with a ' +
@@ -53,78 +53,78 @@
         'a bolt-action rifle with a scope and wooden stock in gloved hands.'
     },
     {
-      id: 'zombie', name: 'Shambler', file: 'zombie_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'zombie', name: 'Shambler', file: 'zombie_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A reanimated corpse of a farmer: grey-green rotting skin with dark veins, sunken ' +
         'cheeks, jaw hanging open with broken teeth, one milky eye, dried dark blood on the chest ' +
         'and hands, a torn wool coat and trousers, hunched forward with both arms reaching out.'
     },
     {
-      id: 'runner', name: 'Runner', file: 'runner_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'runner', name: 'Runner', file: 'runner_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A fast reanimated corpse, thin and pale grey, bare feet, shredded clothing, long ' +
         'matted hair flying back, mouth wide open, leaning forward as it runs.'
     },
     {
-      id: 'crow', name: 'Carrion bird', file: 'crow_sheet.png', kind: 'sheet', layout: 'bird',
+      id: 'crow', name: 'Carrion bird', file: 'crow_sheet.jpg', kind: 'sheet', layout: 'bird',
       body: 'A carrion crow with black feathers and a faint blue sheen, a pale grey beak with ' +
         'dried blood on it, one orange eye.'
     },
     {
-      id: 'wolf', name: 'Starving wolf', file: 'wolf_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'wolf', name: 'Starving wolf', file: 'wolf_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A starving grey wolf, low and thin, ribs showing under matted fur, one torn ear, ' +
         'dried blood on the muzzle, teeth bared, standing on all four legs.'
     },
     {
-      id: 'boar', name: 'Mad boar', file: 'boar_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'boar', name: 'Mad boar', file: 'boar_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A huge feral boar with bristled dark brown fur and old scars, long curved tusks with ' +
         'dried blood, small red-brown eyes, standing on all four legs.'
     },
     {
-      id: 'hyena', name: 'Dune hyena', file: 'hyena_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'hyena', name: 'Dune hyena', file: 'hyena_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A dune hyena, sandy coat with dark spots and a ragged mane, heavy jaw, one ear ' +
         'notched, standing on all four legs with its head low.'
     },
     {
-      id: 'vulture', name: 'Vulture', file: 'vulture_sheet.png', kind: 'sheet', layout: 'bird',
+      id: 'vulture', name: 'Vulture', file: 'vulture_sheet.jpg', kind: 'sheet', layout: 'bird',
       body: 'A vulture with a bare wrinkled neck, dark brown wings with pale edges and a hooked ' +
         'pale beak, one yellow eye.'
     },
     {
-      id: 'scarab', name: 'Grave scarab', file: 'scarab_sheet.png', kind: 'sheet', layout: 'bird',
+      id: 'scarab', name: 'Grave scarab', file: 'scarab_sheet.jpg', kind: 'sheet', layout: 'bird',
       body: 'A giant grave scarab beetle, bronze-gold carapace with a hard chitinous sheen, ' +
         'translucent wings, heavy mandibles, one glowing amber eye.'
     },
     {
-      id: 'shade', name: 'Shade', file: 'shade_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'shade', name: 'Shade', file: 'shade_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A drift of a shade: a hooded robe of dark violet mist with no feet, tattered edges ' +
         'trailing away, hands emerging from the sleeves, one pale violet light where the face ' +
         'should be.'
     },
     {
-      id: 'yeti', name: 'Rime brute', file: 'yeti_sheet.png', kind: 'sheet', layout: 'sheet',
+      id: 'yeti', name: 'Rime brute', file: 'yeti_sheet.jpg', kind: 'sheet', layout: 'sheet',
       body: 'A huge rime brute: a shaggy white-blue beast with frost in its fur, ice-crusted ' +
         'shoulders, heavy forearms, small cold-blue eyes, standing on four heavy limbs.'
     },
     {
-      id: 'boss:warden', name: 'Rotwood Warden', file: 'boss_warden_sheet.png',
+      id: 'boss:warden', name: 'Rotwood Warden', file: 'boss_warden_sheet.jpg',
       kind: 'sheet', layout: 'boss',
       body: 'The Rotwood Warden: a huge rotten tree monster of bark plates, cracked and mossy, a ' +
         'hollow chest glowing sickly green, a jaw of root teeth, arms of branches ending in twigs.'
     },
     {
-      id: 'boss:tuskfather', name: 'Tuskfather', file: 'boss_tuskfather_sheet.png',
+      id: 'boss:tuskfather', name: 'Tuskfather', file: 'boss_tuskfather_sheet.jpg',
       kind: 'sheet', layout: 'boss',
       body: 'Tuskfather, the Great Boar: an enormous scarred boar with a black bristled mane, huge ' +
         'curved ivory tusks, steam rising from the snout, old wounds across the hide.'
     },
     {
-      id: 'boss:dunereaper', name: 'Dune Reaper', file: 'boss_dunereaper_sheet.png',
+      id: 'boss:dunereaper', name: 'Dune Reaper', file: 'boss_dunereaper_sheet.jpg',
       kind: 'sheet', layout: 'boss',
       body: 'The Dune Reaper: a tall desiccated figure in a torn bandaged robe and hood, dry skin ' +
         'stretched over bone, one glowing pale eye, holding a long curved scythe with a dim ' +
         'glowing blade.'
     },
     {
-      id: 'boss:titan', name: 'Frostbound Titan', file: 'boss_titan_sheet.png',
+      id: 'boss:titan', name: 'Frostbound Titan', file: 'boss_titan_sheet.jpg',
       kind: 'sheet', layout: 'boss',
       body: 'The Frostbound Titan: a giant of frozen stone plates with cracks glowing cyan, ' +
         'icicles hanging from its shoulders, frost breath at its feet.'
@@ -240,7 +240,7 @@
         land: land.id,
         kind: lay.key,
         name: land.name + ' \u2014 ' + lay.name,
-        file: lay.prefix + '_' + land.id + '.png',
+        file: lay.prefix + '_' + land.id + '.jpg',
         body: land.material[lay.key]
       };
       WORLDS.push(w);

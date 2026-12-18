@@ -2939,7 +2939,7 @@ window.G = window.G || {};
     }
 
     var gun = cached('rifle', rifleSprite);
-    var blink = p.invuln > 0 && Math.sin(t * 40) > 0 ? 0.45 : 1;
+    var blink = p.invuln > 0 && Math.sin(t * 40) > 0 ? 0.78 : 1;
     var sx = v.sx(p.x);
     var sy = v.sy(p.y);
 
@@ -2955,6 +2955,22 @@ window.G = window.G || {};
     var ds = v.ds(p.y);
 
     drawShadow(ctx, sx, sy, 34 * ds * z, 11 * ds * z, 0.5);
+
+    // Echoes follow the actual displacement, including jumps and wall limits.
+    if (p.dashTime > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (var i = 4; i > 0; i--) {
+        var f = i / 5;
+        ctx.save();
+        ctx.globalAlpha = (1 - f) * 0.42;
+        ctx.translate(v.sx(U.lerp(p.x, p.dashStartX, f)), v.sy(U.lerp(p.y, p.dashStartY, f)));
+        ctx.scale(face * ds * z, ds * z);
+        ctx.drawImage(body.graded || body.cv, -body.w / 2, -body.h + body.oy, body.w, body.h);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
 
     /* the soul lantern, lying on the ground under him */
     ctx.save();
@@ -2986,6 +3002,9 @@ window.G = window.G || {};
     ctx.translate(sx - face * kick * z, sy + mot.bob * ds * z);
     ctx.rotate(lean);
     ctx.scale(face * ds * z * bodySX, ds * z * bodySY);
+    ctx.shadowColor = dashing ? "#73fff9" : "#b0faff";
+    ctx.shadowBlur = dashing ? 16 : 5;
+    ctx.shadowOffsetX = -face * 1.5;
     ctx.drawImage(body.graded || body.cv, -body.w / 2, -body.h + body.oy, body.w, body.h);
     ctx.restore();
 

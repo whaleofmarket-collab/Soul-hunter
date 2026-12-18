@@ -35,7 +35,7 @@ window.G = window.G || {};
       muzzleFrom: 0,
       muzzle: 'auto'
     },
-    zombie: { sheet: 'zombie_sheet.png', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
+    zombie: { sheet: 'zombie_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
     runner: {
       sheet: 'runner_sheet.jpg',
       order: 'poses',
@@ -58,16 +58,16 @@ window.G = window.G || {};
     wolf: { sheet: 'wolf_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
     boar: { sheet: 'boar_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
     hyena: { sheet: 'hyena_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
-    vulture: { sheet: 'vulture_sheet.png', order: 'poses', hang: 'head', keep: 6, standFirst: false, muzzle: null },
-    scarab: { sheet: 'scarab_sheet.png', order: 'poses', hang: 'head', keep: 6, standFirst: false, muzzle: null },
-    shade: { sheet: 'shade_sheet.png', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
-    yeti: { sheet: 'yeti_sheet.png', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
+    vulture: { sheet: 'vulture_sheet.jpg', order: 'poses', hang: 'head', keep: 6, standFirst: false, muzzle: null },
+    scarab: { sheet: 'scarab_sheet.jpg', order: 'poses', hang: 'head', keep: 6, standFirst: false, muzzle: null },
+    shade: { sheet: 'shade_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
+    yeti: { sheet: 'yeti_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
     /* A boss sheet is painted as nine equal cells in three rows, and its figures
        are so big that the rows nearly touch: the cells are given here rather than
        read from the gutters, so a leg reaching down can never hold two figures in
        one pose. The order is reading order, standing pose first. */
     'boss:warden': {
-      sheet: 'boss_warden_sheet.png',
+      sheet: 'boss_warden_sheet.jpg',
       layout: 'grid',
       grid: { cols: 3, rows: 3 },
       cells: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],
@@ -75,7 +75,7 @@ window.G = window.G || {};
       muzzle: null
     },
     'boss:tuskfather': {
-      sheet: 'boss_tuskfather_sheet.png',
+      sheet: 'boss_tuskfather_sheet.jpg',
       layout: 'grid',
       grid: { cols: 3, rows: 3 },
       cells: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],
@@ -83,7 +83,7 @@ window.G = window.G || {};
       muzzle: null
     },
     'boss:dunereaper': {
-      sheet: 'boss_dunereaper_sheet.png',
+      sheet: 'boss_dunereaper_sheet.jpg',
       layout: 'grid',
       grid: { cols: 3, rows: 3 },
       cells: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],
@@ -91,7 +91,7 @@ window.G = window.G || {};
       muzzle: null
     },
     'boss:titan': {
-      sheet: 'boss_titan_sheet.png',
+      sheet: 'boss_titan_sheet.jpg',
       layout: 'grid',
       grid: { cols: 3, rows: 3 },
       cells: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],

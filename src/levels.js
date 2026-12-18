@@ -81,6 +81,7 @@
     },
     {
       id: 'plains',
+      artLayers: ['sky'],
       name: 'The Wild Green Plains',
       short: 'Wild Plains',
       roman: 'II',
@@ -111,6 +112,7 @@
     },
     {
       id: 'desert',
+      artLayers: ['sky'],
       name: 'The Forgotten Deserts',
       short: 'Forgotten Deserts',
       roman: 'III',
@@ -142,6 +144,7 @@
     },
     {
       id: 'mountains',
+      artLayers: ['sky'],
       name: 'The Harsh Mountains',
       short: 'Harsh Mountains',
       roman: 'IV',

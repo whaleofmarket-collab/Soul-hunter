@@ -443,7 +443,7 @@ window.G = window.G || {};
     return layers[id];
   }
 
-  /* One layer's file, tried as png, jpg and jpeg, asked for once. The panorama
+  /* One layer's file, tried as jpg, png and jpeg, asked for once. The panorama
      is a background and stays whole; the rest is cut out of its magenta. */
   function loadLayer(land, kind, cb) {
     var store = landArt(land);
@@ -460,7 +460,7 @@ window.G = window.G || {};
 
     var prefix = kind === 'sky' ? 'world' : kind;
     var stem = 'assets/art/' + prefix + '_' + land;
-    var tries = [stem + '.png', stem + '.jpg', stem + '.jpeg'];
+    var tries = [stem + '.jpg', stem + '.png', stem + '.jpeg'];
     var at = 0;
 
     function settle(img) {
@@ -554,7 +554,8 @@ window.G = window.G || {};
      memory than a phone wants to give a page */
   function preload(level, done) {
     if (!level) { if (done) { done(); } return; }
-    var left = 5;
+    var kinds = level.artLayers || ["sky", "near", "ground", "fore"];
+    var left = 1 + kinds.length;
     var finished = false;
     function finish() {
       left--;
@@ -579,7 +580,6 @@ window.G = window.G || {};
     }
 
     /* and the land painted behind it, if any of it has been ordered */
-    var kinds = ['sky', 'near', 'ground', 'fore'];
     for (var k = 0; k < kinds.length; k++) {
       (function (kind) {
         loadLayer(level.id, kind, function () { finish(); });
@@ -672,13 +672,14 @@ window.G = window.G || {};
       var ratio = painting.width / Math.max(1, painting.height);
       /* cover, not contain: the land reaches the whole height of the sky and is
          never narrower than the screen, so a phone and a wide monitor both fill */
-      var drawH = floorY * 1.04;
+      var fullScene = !!level.artLayers;
+      var drawH = fullScene ? vh : floorY * 1.04;
       var drawW = drawH * ratio;
       if (drawW < vw * 1.1) {
         drawW = vw * 1.1;
         drawH = drawW / ratio;
       }
-      var paintTop = floorY - drawH;
+      var paintTop = (fullScene ? vh : floorY) - drawH;
       var span = Math.max(0, drawW - vw);
       var across = 0.5;
       if (level.world.w > S.visW + 1) {
@@ -775,12 +776,15 @@ window.G = window.G || {};
          is laid over it: that gradient met the foreground at another line and
          left a gap between the photographed ground and the painted dark one */
     } else {
+      ctx.save();
+      if (painting && fullScene) { ctx.globalAlpha = 0.22; }
       var fs = d.floor;
       var fw = fs.w * z;
       var fstart = -((((S.cam.x * z) % fw) + fw) % fw);
       for (var x = fstart; x < vw; x += fw) {
         ctx.drawImage(fs.cv, Math.round(x), floorY, Math.ceil(fw), Math.ceil(fs.h * z));
       }
+      ctx.restore();
     }
 
     /* the trees and objects standing in it: painted, or the drawn masses. They
@@ -789,6 +793,7 @@ window.G = window.G || {};
     if (d.nearArt) {
       scatter(ctx, d.nearArt, S, vw, floorY, 0.86, 0.3);
     } else {
+      if (painting && fullScene) { return; }
       /* the near mass sits in front of the fighters */
       bandDraw(ctx, d.near, S.cam.x * 0.95, floorY, z, vw);
     }
