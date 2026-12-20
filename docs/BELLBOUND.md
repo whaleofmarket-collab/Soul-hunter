@@ -345,3 +345,7 @@ The Unreal prototype streams original synthesized music and combat cues. M toggl
 ## Milestone 28 · Unreal performance pass
 
 Added a standalone terrain and audio benchmark. Terrain samples use a three-row cache. Mesh arrays reserve exact counts and release temporary storage after section creation. Distant middle canopy tiers are culled at 45 m. Idle patrols skip out-of-range sight queries, inactive boss pieces avoid redundant visibility writes, and muted audio suspends synthesis. Ten C++ tests and seven browser scripts passed. Offline results and pending Unreal hardware checks are in unreal/README.md. No in-engine frame rate, GPU or memory claim is established.
+
+## Milestone 29 · Unreal menus and accessible HUD
+
+Title and pause menus, six saved options, combat meters, quest panels and forge rank indicators are integrated in the Unreal source. Press Enter to start, P to pause on the ground and O for settings. All eleven standalone C++ tests and seven browser scripts passed. Unreal compilation, visual layout, disk persistence and runtime input still need an editor test. The browser build remains unchanged.

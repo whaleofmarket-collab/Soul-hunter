@@ -121,3 +121,20 @@ The grid benchmark evaluates heights and central differences for 16,641 vertices
 The audio benchmark measures 240 stereo frames per refill in the second boss phase. Timing ranges overlapped. The 30-second test output matched the old binary exactly. Muting suspends synthesis and unmuting restarts the music in the current scene.
 
 Editor checks still needed on the target PC include frame and GPU timings, peak memory during initialization, visible transitions at the 45 m tree detail cutoff, patrol detection, boss markers and repeated mute toggles. The cutoff affects only the middle foliage cone. Trunk collision remains active.
+
+## Milestone 29 · Title, pause and accessibility
+
+Press Enter on the title screen to begin. P suspends the local encounter while grounded outside the forge, dialogue and Crown entrance. Press P or Enter to return. O opens settings from either menu. Use the number row to cycle options and Enter to go back.
+
+| Key | Setting |
+| --- | --- |
+| 1 | Foliage detail. The middle canopy tier drops out at 22, 45 or 85 m. Low disables its shadows. |
+| 2 | Slow, standard or fast mouse look |
+| 3 | Invert vertical mouse movement |
+| 4 | Disable title camera drift and the Crown entrance zoom and pitch sweep |
+| 5 | Opaque HUD panels and yellow attack alerts |
+| 6 | Larger interface within viewport limits |
+
+The EmberPreferences01 slot stores these six choices separately from progression. Invalid data is preserved. Mute is session-only. The menu suspends combat and input, while the soundtrack continues quietly. Health bars include numeric values and the forge shows rank markers and prices.
+
+Run Tests/Presentation.cpp for standalone navigation and record checks. In Unreal Play, inspect the title at 720p and 1080p, check both HUD sizes and the longest dialogue lines, pause during an enemy windup, then reopen Play to check settings persistence.

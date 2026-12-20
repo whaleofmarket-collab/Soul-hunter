@@ -65,11 +65,12 @@ bool AGroveHUD::DrawQuest(const AGroveWalker& Player)
 {
     if (Player.Boss.Active || !Player.Duel.Ended() || !Player.Duel.Life) return false;
     const auto& Quest=Player.Quest;
+    const float Scale=Player.Settings.Scale(Canvas->SizeX,Canvas->SizeY);
+    const FLinearColor Panel(.008f,.016f,.022f,Player.Settings.Contrast?1.f:.92f);
     if (Quest.Talking)
     {
-        const float Scale=FMath::Min(1.5f,FMath::Min(Canvas->SizeX/760.f,Canvas->SizeY/420.f));
         const float X=(Canvas->SizeX-720*Scale)*.5f,Y=(Canvas->SizeY-310*Scale)*.5f;
-        DrawRect(FLinearColor(.012f,.02f,.03f,.97f),X,Y,720*Scale,310*Scale);
+        DrawRect(Panel,X,Y,720*Scale,310*Scale);
         auto Line=[&](const TCHAR* Words,float Row,FLinearColor Ink){
             DrawText(Words,Ink,X+22*Scale,Y+Row*Scale,nullptr,Scale);
         };
@@ -91,10 +92,11 @@ bool AGroveHUD::DrawQuest(const AGroveWalker& Player)
     const auto Task=Quest.Ready()?TEXT("Reach the ridge crown"):
         Quest.Choice==Vow::None?TEXT("Speak to Mara"):
         Quest.Choice==Vow::Release?TEXT("Release a voice | Dry river"):TEXT("Bind a voice | Ash wood");
+    DrawRect(Panel,14*Scale,14*Scale,620*Scale,78*Scale);
     DrawText(FString::Printf(TEXT("THE LAST FERRY   |   %s   %d/2"),Task,Quest.Seals),
-        FLinearColor::Yellow,30,30,nullptr,1.3f);
+        FLinearColor::Yellow,30*Scale,25*Scale,nullptr,Scale);
     const FString Guide=Dist<=210 && !Quest.Ready()?FString(TEXT("T   Interact")):
         FString::Printf(TEXT("%s   %.1f m"),Heading,Dist*.01);
-    DrawText(Guide,FLinearColor::White,30,60,nullptr,1.2f);
+    DrawText(Guide,FLinearColor::White,30*Scale,56*Scale,nullptr,Scale);
     return true;
 }

@@ -52,11 +52,12 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
             Boss.TickFight(Duel,{{0,false,false},{0,false,false}},P.X,P.Y);
         }
         const double Alpha=1.-double(Boss.Intro)/Crown::Entrance;
+        const double Sweep=Settings.Still?0.:std::sin(Alpha*PI);
         const double Yaw=(EnemyLocation(0)-P).Rotation().Yaw;
-        PC->SetControlRotation(FRotator(-6.+9.*std::sin(Alpha*PI),Yaw,0));
+        PC->SetControlRotation(FRotator(-6.+9.*Sweep,Yaw,0));
         SetActorRotation(FRotator(0,Yaw,0));
         if (auto* Camera=FindComponentByClass<UCameraComponent>())
-            Camera->SetFieldOfView(90.f-28.f*std::sin(Alpha*PI));
+            Camera->SetFieldOfView(90.f-28.f*Sweep);
         DrawSentinel(0);
         DrawSentinel(1);
         DrawCrown();
@@ -184,10 +185,32 @@ void AGroveHUD::DrawHUD()
     Super::DrawHUD();
     const auto* Player=Cast<AGroveWalker>(GetOwningPawn());
     if (!Player || !Canvas) return;
-    DrawText(Player->Muted?TEXT("M  Unmute"):TEXT("M  Mute"),FLinearColor::White,Canvas->SizeX-100,18);
+    if (Player->Menu.Open()) { DrawMenu(*Player); return; }
     if (DrawSouls(*Player) || DrawQuest(*Player)) return;
     const State& S=Player->Duel;
     const auto& Boss=Player->Boss;
+    const auto& Options=Player->Settings;
+    const float Scale=Options.Scale(Canvas->SizeX,Canvas->SizeY);
+    const float X=(Canvas->SizeX-800*Scale)*.5f;
+    const FLinearColor Ink(.008f,.016f,.022f,Options.Contrast?1.f:.88f);
+    const FLinearColor Gold(1.f,.72f,.24f);
+    const FLinearColor Alert=Options.Contrast?FLinearColor::Yellow:FLinearColor(1.f,.42f,.18f);
+    DrawRect(Ink,X,12*Scale,800*Scale,107*Scale);
+    auto Meter=[&](float Offset,float Row,const TCHAR* Label,int Value,int Limit,FLinearColor Color){
+        const float BarX=X+Offset*Scale;
+        DrawText(FString::Printf(TEXT("%s   %d / %d"),Label,Value,Limit),FLinearColor::White,
+            BarX,Row*Scale,nullptr,.94f*Scale);
+        DrawRect(FLinearColor(.10f,.13f,.16f),BarX,(Row+19)*Scale,174*Scale,6*Scale);
+        DrawRect(Color,BarX,(Row+19)*Scale,174*Scale*Value/Limit,6*Scale);
+    };
+    Meter(16,23,TEXT("HEALTH"),S.Life,S.MaxLife,S.Hurt?Alert:FLinearColor(.4f,.94f,.73f));
+    Meter(214,23,TEXT("STAMINA"),S.Energy,100,Gold);
+    auto Prompt=[&](const FString& Text,bool Warning){
+        float W=0,H=0;
+        GetTextSize(Text,W,H,nullptr,Scale);
+        const float Fit=Scale*FMath::Min(1.f,765*Scale/FMath::Max(W,1.f));
+        DrawText(Text,Warning?Alert:FLinearColor::White,X+16*Scale,70*Scale,nullptr,Fit);
+    };
     if (Boss.Active)
     {
         const auto& F=S.Foes[0];
@@ -201,9 +224,9 @@ void AGroveHUD::DrawHUD()
             Boss.Echo ? TEXT("Second strike incoming") :
             F.Mode==Phase::Windup ? (F.Delay<=13 ? TEXT("PARRY NOW") : TEXT("Blades rising")) :
             F.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") : TEXT("Close in and strike");
-        DrawText(FString::Printf(TEXT("Health %d/%d   Stamina %d   Cinder Crown %d/%d   Phase %d"),
-            S.Life,S.MaxLife,S.Energy,F.Enemy,Boss.Capacity,Boss.Enraged?2:1),FLinearColor::White,30,30,nullptr,1.3f);
-        DrawText(Cue,Boss.Warning?FLinearColor::Red:FLinearColor::Yellow,30,60,nullptr,1.35f);
+        Meter(412,23,TEXT("CROWN"),F.Enemy,Boss.Capacity,Alert);
+        DrawText(Boss.Enraged?TEXT("PHASE II"):TEXT("PHASE I"),Gold,X+612*Scale,23*Scale,nullptr,Scale);
+        Prompt(Cue,Boss.Warning || F.Mode==Phase::Windup);
         return;
     }
     const Foe& A=S.Foes[0];
@@ -216,16 +239,12 @@ void AGroveHUD::DrawHUD()
         A.Mode==Phase::Stagger || B.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") :
         A.Mode==Phase::Watch && B.Mode==Phase::Watch ? TEXT("Approach the patrol") :
         S.Feint ? TEXT("Delayed attack next") : TEXT("Hunting");
-    DrawText(FString::Printf(TEXT("Health %d/%d     Stamina %d     Sentinel %d/18     Skirmisher %d/8"),
-        S.Life,S.MaxLife,S.Energy,A.Enemy,B.Enemy),
-        S.Hurt?FLinearColor::Red:FLinearColor::White,30,30,nullptr,1.3f);
-    if (S.Move==Action::Light)
-        DrawText(FString::Printf(TEXT("Combo %d / 3"),S.Chain),FLinearColor::White,30,90,nullptr,1.1f);
-    else if (S.Energy<12 && !S.Ended())
-        DrawText(TEXT("Recover stamina"),FLinearColor::Yellow,30,90,nullptr,1.1f);
-    DrawText(Status,FLinearColor::Yellow,30,60,nullptr,1.35f);
-    DrawText(TEXT("J light   K heavy   Q parry   E dodge   Space jump"),FLinearColor::White,
-        30,Canvas->SizeY-48,nullptr,1.15f);
+    Meter(412,23,TEXT("SENTINEL"),A.Enemy,18,Alert);
+    Meter(610,23,TEXT("SKIRMISHER"),B.Enemy,8,Alert);
+    Prompt(Status,Threat!=nullptr);
+    if (S.Move==Action::Light || (S.Energy<12 && !S.Ended()))
+        DrawText(S.Move==Action::Light?FString::Printf(TEXT("Combo %d / 3"),S.Chain):FString(TEXT("Recover stamina")),
+            Gold,X+570*Scale,70*Scale,nullptr,Scale);
 }
 
 void AGroveWalker::DrawCrown()

@@ -41,7 +41,7 @@ void AGroveWalker::UpdateSound(float Dt,APlayerController* PC)
     const EmberAudio::Soundtrack::Position At[]={Locate(EnemyLocation(0)),Locate(EnemyLocation(1)),
         Locate(FVector(Boss.MarkX,Boss.MarkY,Origin.Z))};
     const double Distance=GetCharacterMovement()->IsMovingOnGround()?GetVelocity().Size2D()*Dt:0.;
-    Music.Update(Duel,Boss,Quest.Seals,Forge || Quest.Talking,Distance,At);
+    Music.Update(Duel,Boss,Quest.Seals,Menu.Open() || Forge || Quest.Talking,Distance,At);
 
     // Refill in 10 ms chunks. A fixed upper bound prevents runaway catch-up on stalls.
     constexpr int Frames=EmberAudio::Rate/100;

@@ -73,6 +73,7 @@ void AGroveWalker::BeginPlay()
 {
     Super::BeginPlay();
     LoadSouls();
+    LoadOptions();
     UMaterialInterface* Palette[] = {
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Mantle.M_Mantle")),
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Iron.M_Iron")),
@@ -111,6 +112,7 @@ void AGroveWalker::Tick(float DeltaSeconds)
     auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->IsLocalController()) return;
     UpdateSound(DeltaSeconds,PC);
+    if (HandleMenu(PC,DeltaSeconds)) return;
     if (!Forge && HandleQuest(PC)) return;
     if (!Boss.Intro && (Forge || GetCharacterMovement()->IsMovingOnGround()) && PC->WasInputKeyJustPressed(EKeys::Tab))
     {
@@ -124,8 +126,8 @@ void AGroveWalker::Tick(float DeltaSeconds)
     float DX, DY;
     PC->GetInputMouseDelta(DX,DY);
     FRotator View = PC->GetControlRotation();
-    View.Yaw += DX * .24f;
-    View.Pitch = FMath::Clamp(FRotator::NormalizeAxis(View.Pitch) - DY * .24, -65., 40.);
+    View.Yaw += DX * Settings.Sensitivity();
+    View.Pitch = FMath::Clamp(FRotator::NormalizeAxis(View.Pitch) - DY * Settings.Sensitivity() * (Settings.Inverted?-1.:1.), -65., 40.);
     PC->SetControlRotation(View);
     const FRotationMatrix Basis(FRotator(0,View.Yaw,0));
     const FVector Direction=Basis.GetUnitAxis(EAxis::X)*(PC->IsInputKeyDown(EKeys::W)-PC->IsInputKeyDown(EKeys::S))
@@ -220,10 +222,12 @@ void AGroveMode::InitGame(const FString& MapName, const FString& Options, FStrin
     auto* Bark = Batch(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), TEXT("/Game/Generated/M_Bark.M_Bark"), true);
     auto* Pine = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Pine.M_Pine"), false);
     auto* Russet = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Russet.M_Russet"), false);
-    // Only the overlapping middle tier drops out beyond 45 metres.
+    // Only the overlapping middle tier drops out at the selected distance.
     // Upper and lower crowns, silhouettes and trunk collision remain intact.
     auto* PineDetail = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Pine.M_Pine"), false,4500);
     auto* RussetDetail = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Russet.M_Russet"), false,4500);
+    DetailGroups.Add(PineDetail);
+    DetailGroups.Add(RussetDetail);
     Woodland::Scatter([&](double X,double Y,double Z,double H,bool Red){
         auto Place = [&](UInstancedStaticMeshComponent* Group,double Base,double Width,double Size){
             const FVector Center(X,Y,Z+Base+Size*.5);
