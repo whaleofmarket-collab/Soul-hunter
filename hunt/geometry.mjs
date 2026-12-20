@@ -6,7 +6,7 @@ import {warden} from './warden.mjs';
 import {rim,rocks} from './terrain.mjs';
 import {buildBones} from '../bell/hunter.mjs';
 
-export function geometry(){
+export function geometry(membrane=false){
   const data=new Float32Array(1800*12),bones=new Float32Array(64*12);
   let count=0;
   function segment(a,b,r,t,color,width=1){
@@ -87,6 +87,22 @@ export function geometry(){
     segment(polar(a,r,0),polar(a+.05,r+1,h),1.5,.04,[.11,.34,.58]);
     segment(polar(a-.04,r,.1),polar(a+.05,r+1,h),.09,.01,cyan);
   }
+  // Broken tidal aqueduct beyond the arena and camera orbit.
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;
+    const p=(h,r=19)=>polar(a,r,h);
+    segment(p(0),p(5.8),.68,.37,stone);
+    for(const y of [.5,4.9,5.5])segment(p(y),p(y+.17),.79,.79,brass);
+    if(i%4!==1){
+      const arch=t=>polar(a+t*Math.PI/8,19,5.65+2.3*Math.sin(t*Math.PI));
+      for(let j=0;j<8;j++)segment(arch(j/8),arch((j+1)/8),.32,.32,slate);
+      segment(arch(.5),polar(a+Math.PI/16,19,6.42),.2,.015,cyan);
+    }
+    for(let j=0;j<12;j++){
+      const v=a+j*Math.PI/96,r=13.7+.66*Math.cos(j*7);
+      segment(polar(v,r,0),polar(v+.018,r+.4,.24+.7*Math.sin(17*v)**2),.36,.018,j%3?slate:[.12,.54,.73]);
+    }
+  }
   const shoal=data.slice(0,count*12);
   let region=null;
   function figure(s,role,x,z,heading,scale){
@@ -151,7 +167,7 @@ export function geometry(){
       ring(x,1.5,z,.77,s.t,violet);
     }
     for(const w of s.pack){
-      if(w.kind==='ray'){rayModel(s,w,segment,orb);continue;}
+      if(w.kind==='ray'){rayModel(s,w,segment,orb,membrane);continue;}
       if(w.kind==='oracle'){
         oracleModel(s,w,segment,orb);
         continue;

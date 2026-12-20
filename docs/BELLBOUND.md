@@ -405,3 +405,9 @@ Run node hunt/audio.test.mjs for direction, attenuation, intensity and silent fa
 Keeper victory pays 12 souls and opens the cyan gate at the Court centre. Entering restores health. Two Glass Rays lock their dive lanes before charging. Each awards four souls. The Tide Crown sends faster waves as it loses health. Reflect at contact with Space, then land a single J hit during the 2.85-second opening. Three hits complete the campaign for 18 additional souls. Session checkpoints cover Shoal entry and the Crown duel. Forge upgrades still persist across reloads.
 
 Run node hunt/test.mjs for the complete campaign simulation and node hunt/tide.test.mjs for retries, lane lock and close-range parry timing. Chromium software WebGPU, WebGL2 and Lite tests used a seeded gate and boss retry to verify the arena, expanding wave and unguarded damage. Lite uses the Court floor shader beneath the new crystal landscape.
+
+## Milestone 40 · Glass Ray flight and Warden armor
+
+Babylon renders the two Glass Rays with reusable deforming wing meshes. Lite follows the same pose with segmented fins. Simulation-time blending moves the wings from glide to raised warning, swept dive and recovery. The Warden has layered greaves, gilded shoulder plates and mantle embroidery. The Shoal perimeter now includes a ruined aqueduct and smaller crystal formations. Attack timing and rewards are unchanged.
+
+Run node hunt/wings.test.mjs for 170 frames of wing motion, seam continuity and both geometry budgets. A seeded close-range dive was checked in Chromium software WebGPU, WebGL2 and Lite. Models are procedural.

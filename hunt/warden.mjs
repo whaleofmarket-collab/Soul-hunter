@@ -43,6 +43,13 @@ export function warden(s,segment){
     bone(mid,low,.11,.073,iron);
     bone(mid,mix(mid,low,.12),.12,.116,gold);
     bone(low,[low[0],low[1]-.016,low[2]+.16],.092,.075,ink);
+    // Overlapping greaves and a fluted outer shoulder plate.
+    for(const t of [.22,.52,.78]){
+      bone(mix(mid,low,t),mix(mid,low,t+.065),.114-.03*t,.111-.03*t,gold);
+    }
+    bone(chest(k*.34,.02,-.08),chest(k*.46,.21,-.14),.078,.007,gold);
+    bone(chest(k*.29,.06,-.12),chest(k*.34,.12,-.17),.041,.019,ice);
+    bone(chest(k*.13,.19,-.09),chest(k*.09,.3,-.17),.023,.013,gold);
     const root=chest(k*.25,0,0);
     const hand=k===1?blade(cut,0):chest(-.36,-.42,.09+s.guard);
     const elbow=mix(root,hand,.5);
@@ -64,6 +71,11 @@ export function warden(s,segment){
         y+.025-v*(.95-.17*Math.abs(u)-.22*Number(s.moving)),
         z*(1-v)-.226-v*(.12+wind+(s.moving?.43:0))+.019*(i%2)];
       bone(a,b,.042,.044,Math.abs(i)===5||j===6?gold:i===0?fire:i%2?silk:[.38,.025,.04]);
+      // Split gold chevrons follow the folds instead of floating above the cape.
+      if(j===2+Math.abs(i)%5 && Math.abs(i)<4){
+        const trim=p=>[p[0],p[1],p[2]-.042];
+        bone(trim(a),trim(b),.016,.011,i===0?ice:gold);
+      }
       a=b;
     }
   }

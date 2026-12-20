@@ -1,3 +1,4 @@
+import {rayPose} from './wings.mjs';
 import {impact} from './impact.mjs';
 
 export function enterTide(s,duel=false){
@@ -12,6 +13,12 @@ export function enterTide(s,duel=false){
 
 // A ray commits to a straight pass. Its heading locks before the dive.
 export function rayTurn(s,w,dt,hurt){
+  // Blend on simulation time so render rate cannot change the dive timing.
+  w.pose??={warn:0,dive:0,stun:0};
+  const blend=1-Math.exp(-dt*(w.state==='dive'?24:12));
+  for(const key of ['warn','dive','stun']){
+    w.pose[key]+=(Number(w.state===key)-w.pose[key])*blend;
+  }
   w.time=Math.max(0,w.time-dt);
   if(w.state==='hunt'){
     w.heading=Math.atan2(s.x-w.x,w.z-s.z);
@@ -69,16 +76,28 @@ export function tideCue(s){
 }
 
 const ice=[.31,1.2,1.6],blue=[.12,.28,.62],pearl=[1.55,1.38,.8],red=[1.8,.12,.08];
-export function rayModel(s,w,segment,orb){
-  const h=w.state==='stun'?.48:1.18+.14*Math.sin(5*s.t);
-  const c=Math.cos(w.heading),d=Math.sin(w.heading);
-  const at=(x,y,z)=>[w.x+x*c+z*d,y,w.z+x*d-z*c];
-  segment(at(0,h,-1.6),at(0,h,.36),.02,.34,blue);
-  orb(...at(0,h,.42),.2,w.state==='warn'?red:ice);
+export function rayModel(s,w,segment,orb,membrane=false){
+  const {at,wing}=rayPose(s,w);
+  const glow=w.state==='warn'?red:ice;
+  segment(at(0,0,-.96),at(0,0,.4),.075,.31,blue);
+  orb(...at(0,0,.43),.19,glow);
+  const tail=u=>at(.26*u*Math.sin(s.t*5-4*u),.14*u*Math.cos(4*s.t-5*u),-.78-u*1.58);
+  for(let i=0;i<8;i++)segment(tail(i/8),tail((i+1)/8),.079-i*.009,.07-i*.009,i<6?blue:ice);
   for(const k of [-1,1]){
-    for(let i=0;i<6;i++)segment(at(0,h,.39-i*.15),
-      at(k*(1.55-.14*i),h+.32*Math.sin(s.t*7)-.05*i,-.24-i*.13),.125,.012,i?blue:ice);
-    if(w.state==='warn')segment(at(k*1.1,.07,0),at(k*1.1,.07,w.travel),.045,.045,red);
+    segment(at(k*.16,.04,.32),at(k*.38,.24,.8),.094,.012,pearl);
+    for(let j=0;j<=6;j++){
+      if(membrane && j!==0 && j!==6)continue;
+      const edge=j===0||j===6;
+      for(let i=0;i<5;i++){
+        const r=edge?.035:.14;
+        segment(wing(k,i/5,j/6),wing(k,(i+1)/5,j/6),r*(1-.16*i),r*(1-.16*(i+1)),edge?glow:blue);
+      }
+    }
+    if(w.state==='warn'){
+      const lane=z=>[w.x+k*1.1*Math.cos(w.heading)+z*Math.sin(w.heading),.07,
+        w.z+k*1.1*Math.sin(w.heading)-z*Math.cos(w.heading)];
+      segment(lane(0),lane(w.travel),.045,.045,red);
+    }
   }
 }
 export function crown(s,segment,orb,ring){

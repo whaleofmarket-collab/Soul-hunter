@@ -1,3 +1,4 @@
+import {membranes} from './wings.mjs';
 import {atmosphere} from './atmosphere.mjs';
 import {geometry} from './geometry.mjs';
 import {camera} from './world.mjs';
@@ -117,7 +118,7 @@ async function makeScene(B,engine,canvas,initial){
     disc.material=mat;
     return disc;
   });
-  const build=geometry(),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
+  const fins=membranes(B,scene),build=geometry(true),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
   const lighting=atmosphere(B,scene,sun,ground,moon);
   let grove=null,tide=false,spirit;
   if(B.SceneLoader.IsPluginForExtensionAvailable('.gltf')){
@@ -146,6 +147,7 @@ async function makeScene(B,engine,canvas,initial){
       sun.diffuse=tide?new B.Color3(.42,.82,1):grove?new B.Color3(1,.65,.39):new B.Color3(.85,.94,1);
     }
     actors(data,base,count);
+    fins(s);
     lighting(s);
     if(spirit)spirit.position.set(s.x-.72*Math.cos(s.heading),1.85+s.lift+.09*Math.sin(s.t*3),s.z-.72*Math.sin(s.heading));
     const p=s.pulses[0];
