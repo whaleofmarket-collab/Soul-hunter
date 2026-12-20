@@ -65,3 +65,19 @@ Leave the copper circle before the stone spikes erupt. The attack checks your ho
 Press R after a boss defeat to retry at the ridge. After victory R resets the whole encounter. The checkpoint lasts for the current Play session.
 
 Tests/Crown.cpp exercises the moving patrol, entrance, loss, retry, phase change, double cast and victory using the standalone simulation. In Play, check that the camera returns to its normal view, the copper markers follow the slope and the second cast moves to the hunter's new location.
+
+## Milestone 25 · Soul Forge
+
+Each Skirmisher awards 3 souls, each Sentinel 5 and each Cinder Crown 12. Defeat does not remove earned souls. Replaying a fight lets you earn rewards from new enemies.
+
+Press Tab while grounded outside the boss entrance to suspend combat and open the forge. Use the number row to purchase a permanent rank and Tab to return. Each path costs 4 souls for rank one and 8 more for rank two.
+
+| Key | Equipment | Rank one | Rank two |
+| --- | --- | --- | --- |
+| 1 | Relic blade | Heavy hits deal one extra damage | Press F while idle to arm Soul Cleave. The next heavy hit deals four additional damage. A miss preserves the charge. |
+| 2 | Ash mantle | One extra maximum health | The first successful parry while wounded restores one health. |
+| 3 | Wind boots | Dodge costs 16 stamina | Dodge protection increases from 18 to 23 simulation ticks. |
+
+Cleave and mantle healing refresh at the boss entrance and on retry. The local EmberHunter01 slot stores the balance and three ranks after rewards and purchases. The encounter itself restarts when reopening the game. If a write fails, open the forge and press R to retry. An invalid existing profile is left untouched and new changes stay in memory for that session.
+
+Run Tests/Souls.cpp with C++17 for progression rules. Run Ember.Progression.SaveRoundTrip in the Unreal automation panel for in-memory engine serialization. Also test earning, purchasing, stopping Play and reopening Play on a disposable profile to verify actual disk persistence.

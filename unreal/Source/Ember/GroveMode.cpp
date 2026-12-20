@@ -63,6 +63,7 @@ AGroveWalker::AGroveWalker()
 void AGroveWalker::BeginPlay()
 {
     Super::BeginPlay();
+    LoadSouls();
     UMaterialInterface* Palette[] = {
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Mantle.M_Mantle")),
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Iron.M_Iron")),
@@ -95,9 +96,17 @@ void AGroveWalker::ApplyPose()
 void AGroveWalker::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    Motion.Advance(DeltaSeconds,GetVelocity().Size2D(),GetCharacterMovement()->IsFalling());
     auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->IsLocalController()) return;
+    if (!Boss.Intro && (Forge || GetCharacterMovement()->IsMovingOnGround()) && PC->WasInputKeyJustPressed(EKeys::Tab))
+    {
+        Forge=!Forge;
+        GetCharacterMovement()->StopMovementImmediately();
+        return;
+    }
+    if (Forge) { SpendSouls(PC); return; }
+    GainTime=FMath::Max(0.f,GainTime-DeltaSeconds);
+    Motion.Advance(DeltaSeconds,GetVelocity().Size2D(),GetCharacterMovement()->IsFalling());
     float DX, DY;
     PC->GetInputMouseDelta(DX,DY);
     FRotator View = PC->GetControlRotation();

@@ -329,3 +329,7 @@ The Sentinel and Skirmisher patrol, flank, alternate attack priority, delay the 
 ## Milestone 24 · The Cinder Crown
 
 Added a stationary two-phase Unreal boss at the top of the central route, with a timed camera entrance, blade parries, marked eruptions and a boss retry. The phase transition occurs at half health. The combat scheduler reserves time for ground casts after a stagger so repeated counters cannot suppress them indefinitely. All six standalone C++ tests passed with undefined-behavior checks. UE compilation, camera and material visibility, actual collision traces and Play remain unverified. Run unreal/Verify.ps1 and follow the Unreal README. Browser gameplay is unchanged.
+
+## Milestone 25 · Unreal Soul Forge
+
+Added kill rewards, three two-rank equipment paths, Soul Cleave, a wounded parry heal, improved dodge protection and versioned local progression. Tab suspends the encounter for purchases. The profile persists ranks and souls separately from the transient ridge checkpoint. Seven standalone C++ tests and seven browser suites passed. Unreal compilation, HUD input, Ember.Progression.SaveRoundTrip and disk persistence remain unverified. See unreal/README.md for the test procedure. Browser gameplay is unchanged.

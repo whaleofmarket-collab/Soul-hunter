@@ -6,9 +6,19 @@
 #include "Patrol.h"
 #include "CinderCrown.h"
 #include "GameFramework/HUD.h"
+#include "GameFramework/SaveGame.h"
 #include "GroveMode.generated.h"
 
 class UStaticMeshComponent;
+
+UCLASS()
+class EMBER_API UEmberSoulSave : public USaveGame
+{
+    GENERATED_BODY()
+public:
+    UPROPERTY(SaveGame)
+    TArray<int32> Values;
+};
 
 UCLASS()
 class EMBER_API AGroveWalker : public ACharacter
@@ -17,6 +27,10 @@ class EMBER_API AGroveWalker : public ACharacter
 public:
     AGroveWalker();
     virtual void Tick(float DeltaSeconds) override;
+    EmberDuel::Ledger Profile;
+    bool Forge=false, ReadOnlySave=false, SaveFailed=false;
+    int32 LastGain=0;
+    float GainTime=0;
     EmberDuel::State Duel;
     EmberDuel::Crown Boss;
     virtual void BeginPlay() override;
@@ -30,6 +44,9 @@ private:
     EmberDuel::Patrol Paths[2]={{-1300,-70},{-930,135}};
     FVector EnemyLocation(int32 Index) const;
     FVector DodgeDirection=FVector::ZeroVector;
+    void LoadSouls();
+    void SaveSouls();
+    void SpendSouls(APlayerController* PC);
     void UpdateDuel(float Dt, APlayerController* PC, FVector Direction);
     void DrawSentinel(int32 Index);
     void ResetDuel();
@@ -43,6 +60,7 @@ class EMBER_API AGroveHUD : public AHUD
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+    bool DrawSouls(const AGroveWalker& Player);
 };
 
 UCLASS()

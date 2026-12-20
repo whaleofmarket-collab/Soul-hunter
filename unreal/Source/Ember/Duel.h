@@ -1,5 +1,5 @@
 #pragma once
-#include <algorithm>
+#include "SoulLedger.h"
 
 namespace EmberDuel
 {
@@ -17,13 +17,30 @@ namespace EmberDuel
         int Left=0, Duration=0, Regen=0, Hurt=0, Spacing=0, Turn=0;
         Foe Foes[2]={{18},{8}};
         bool Feint=false;
+        int MaxLife=5, Blade=0, Mantle=0, Boots=0;
+        bool Charged=false, Spent=false, Healed=false;
+        void Equip(const Ledger& Profile)
+        {
+            Blade=Profile.Rank[0];
+            Mantle=Profile.Rank[1];
+            Boots=Profile.Rank[2];
+            const int Capacity=5+(Mantle>0);
+            if (Life) Life=std::min(Capacity,Life+std::max(0,Capacity-MaxLife));
+            MaxLife=Capacity;
+        }
+        bool Charge()
+        {
+            if (Blade<2 || Ended() || Spent || Left) return false;
+            Charged=Spent=true;
+            return true;
+        }
         Action Move=Action::Idle;
 
         bool Ended() const { return Life==0 || (!Foes[0].Enemy && !Foes[1].Enemy); }
         bool Start(Action Input)
         {
             if (Ended() || Left || Input==Action::Idle) return false;
-            const int Cost=Input==Action::Heavy?32:Input==Action::Dodge?24:Input==Action::Parry?12:14;
+            const int Cost=Input==Action::Heavy?32:Input==Action::Dodge?(Boots?16:24):Input==Action::Parry?12:14;
             if (Energy<Cost) return false;
             Energy-=Cost;
             Regen=42;
@@ -63,7 +80,8 @@ namespace EmberDuel
             if (Impact && Seen[Focus].Visible && Seen[Focus].Facing && Seen[Focus].Range<=(Heavy?245:215))
             {
                 auto& Victim=Foes[Focus];
-                const int Damage=Heavy?5:Chain==3?4:2;
+                const int Damage=Heavy?5+(Blade>0)+(Charged?4:0):Chain==3?4:2;
+                if (Heavy) Charged=false;
                 Victim.Enemy=std::max(0,Victim.Enemy-Damage-(Victim.Mode==Phase::Stagger?2:0));
                 Victim.Flash=10;
                 if (!Victim.Enemy)
@@ -99,7 +117,7 @@ namespace EmberDuel
                 F.Delay=I?42:(F.Enemy<=9?36:54);
                 Spacing=27;
                 if (!C.Visible) continue;
-                if (Move==Action::Dodge && Age<18)
+                if (Move==Action::Dodge && Age<(Boots==2?23:18))
                 {
                     // After a successful evade, the next swing waits out an early dodge.
                     if (C.Range<420) Feint=true;
@@ -112,6 +130,11 @@ namespace EmberDuel
                     F.Delay=104;
                     Spacing=60;
                     Energy=std::min(100,Energy+25);
+                    if (Mantle==2 && !Healed && Life<MaxLife)
+                    {
+                        ++Life;
+                        Healed=true;
+                    }
                 }
                 else
                 {

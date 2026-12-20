@@ -16,6 +16,7 @@ void AGroveWalker::ResetDuel()
     Boss=Crown{};
     Duel=State{};
     if (RetryBoss) Boss.Begin(Duel);
+    Duel.Equip(Profile);
     Accumulator=0;
     Paths[0]={-1300,-70};
     Paths[1]={-930,135};
@@ -35,7 +36,11 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
     auto* Movement=GetCharacterMovement();
     const FVector P=GetActorLocation();
     const bool Grounded=Movement->IsMovingOnGround();
-    if (Grounded && Boss.CanEnter(Duel,P.X,P.Y)) Boss.Begin(Duel);
+    if (Grounded && Boss.CanEnter(Duel,P.X,P.Y))
+    {
+        Boss.Begin(Duel);
+        Duel.Equip(Profile);
+    }
     if (Boss.Intro)
     {
         Movement->StopMovementImmediately();
@@ -57,6 +62,7 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
         DrawCrown();
         return;
     }
+    if (PC->WasInputKeyJustPressed(EKeys::F)) Duel.Charge();
     if (Grounded && PC->WasInputKeyJustPressed(EKeys::E) && Duel.Start(Action::Dodge))
         DodgeDirection=Direction.IsNearlyZero() ? -GetActorForwardVector() : Direction.GetSafeNormal2D();
     if (PC->WasInputKeyJustPressed(EKeys::Q)) Duel.Start(Action::Parry);
@@ -65,6 +71,7 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
     if (PC->WasInputKeyJustPressed(EKeys::J) || PC->WasInputKeyJustPressed(EKeys::LeftMouseButton))
         Duel.Start(Action::Light);
 
+    const int BeforeA=Duel.Foes[0].Enemy, BeforeB=Duel.Foes[1].Enemy;
     // Stay on the central path. A pillar between the fighters blocks both strikes.
     FCollisionQueryParams Params;
     Params.AddIgnoredActor(this);
@@ -94,6 +101,13 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
             for (int32 I=0;I<2;++I)
                 Paths[I].Advance(I,Duel,P.X,P.Y,Seen[I].Visible);
         }
+    }
+    const int Gain=Profile.Harvest(Boss.Active,BeforeA,BeforeB,Duel.Foes[0].Enemy,Duel.Foes[1].Enemy);
+    if (Gain)
+    {
+        LastGain=Gain;
+        GainTime=2.f;
+        SaveSouls();
     }
     const double Progress=Duel.Left ? 1.-double(Duel.Left)/Duel.Duration : 0.;
     const bool Striking=Duel.Move==Action::Light || Duel.Move==Action::Heavy;
@@ -160,6 +174,7 @@ void AGroveHUD::DrawHUD()
     Super::DrawHUD();
     const auto* Player=Cast<AGroveWalker>(GetOwningPawn());
     if (!Player || !Canvas) return;
+    if (DrawSouls(*Player)) return;
     const State& S=Player->Duel;
     const auto& Boss=Player->Boss;
     if (Boss.Active)
@@ -173,8 +188,8 @@ void AGroveHUD::DrawHUD()
             Boss.Echo ? TEXT("Second strike incoming") :
             F.Mode==Phase::Windup ? (F.Delay<=13 ? TEXT("PARRY NOW") : TEXT("Blades rising")) :
             F.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") : TEXT("Close in and strike");
-        DrawText(FString::Printf(TEXT("Health %d/5   Stamina %d   Cinder Crown %d/%d   Phase %d"),
-            S.Life,S.Energy,F.Enemy,Crown::MaxHealth,Boss.Enraged?2:1),FLinearColor::White,30,30,nullptr,1.3f);
+        DrawText(FString::Printf(TEXT("Health %d/%d   Stamina %d   Cinder Crown %d/%d   Phase %d"),
+            S.Life,S.MaxLife,S.Energy,F.Enemy,Crown::MaxHealth,Boss.Enraged?2:1),FLinearColor::White,30,30,nullptr,1.3f);
         DrawText(Cue,Boss.Warning?FLinearColor::Red:FLinearColor::Yellow,30,60,nullptr,1.35f);
         return;
     }
@@ -188,8 +203,8 @@ void AGroveHUD::DrawHUD()
         A.Mode==Phase::Stagger || B.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") :
         A.Mode==Phase::Watch && B.Mode==Phase::Watch ? TEXT("Approach the patrol") :
         S.Feint ? TEXT("Delayed attack next") : TEXT("Hunting");
-    DrawText(FString::Printf(TEXT("Health %d/5     Stamina %d     Sentinel %d/18     Skirmisher %d/8"),
-        S.Life,S.Energy,A.Enemy,B.Enemy),
+    DrawText(FString::Printf(TEXT("Health %d/%d     Stamina %d     Sentinel %d/18     Skirmisher %d/8"),
+        S.Life,S.MaxLife,S.Energy,A.Enemy,B.Enemy),
         S.Hurt?FLinearColor::Red:FLinearColor::White,30,30,nullptr,1.3f);
     if (S.Move==Action::Light)
         DrawText(FString::Printf(TEXT("Combo %d / 3"),S.Chain),FLinearColor::White,30,90,nullptr,1.1f);
