@@ -45,7 +45,7 @@ assert.ok(b.rift);
 b.z=-3;b.boss.open=1;
 update(b,{attack:true});
 ticks(b,16);
-assert.equal(b.stage,'won');
+assert.equal(b.stage,'passage');
 assert.equal(b.earned,12);
 assert.equal(b.rift,null);
 console.log('Keeper phases, burn timing, recurrence, retry and victory passed');

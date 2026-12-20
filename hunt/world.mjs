@@ -1,3 +1,4 @@
+import {enterTide,rayTurn,tideTurn} from './tide.mjs';
 import {impact,advanceEffects,boom} from './impact.mjs';
 import {fracture,burning} from './fracture.mjs';
 import {castTime,marked} from './oracle.mjs';
@@ -64,6 +65,11 @@ function crossGate(s){
 export function retry(s){
   const next=create();
   if(s.checkpoint){
+    if(s.checkpoint.tide){
+      next.ward=s.checkpoint.ward;
+      enterTide(next,s.checkpoint.duel);
+      return next;
+    }
     next.grove=!s.checkpoint.grove;
     next.ward=s.checkpoint.ward;
     next.seals=[];
@@ -72,6 +78,7 @@ export function retry(s){
   return next;
 }
 function enemyTurn(s,w){
+  if(w.kind==='ray')return rayTurn(s,w,step,hurt);
   w.time=Math.max(0,w.time-step);
   if(w.state==='hunt'){
     if(s.vault)return;
@@ -134,19 +141,22 @@ function strike(s,input){
     if(!target.hp){
       s.earned+=4;
       s.pack.splice(s.pack.indexOf(target),1);
-      if(!s.pack.length && !s.seals.length)s.gate={x:0,z:0};
+      if(!s.pack.length && s.tide){
+        s.stage='boss';s.checkpoint={tide:true,duel:true,ward:s.ward};
+      }else if(!s.pack.length && !s.seals.length)s.gate={x:0,z:0};
     }
   }else if(s.boss.open){
     s.boss.open=0;
-    damageKeeper(s);
+    damageBoss(s);
   }else return;
   impact(s,target,s.reverse?'return':'strike');
   s.echo={time:.38};
 }
-function damageKeeper(s){
+function damageBoss(s){
   const b=s.boss;
   b.hp--;
   if(!b.hp){victory(s);return;}
+  if(s.tide)return;
   if(b.hp<=2){
     // Give each phase a clean opening without old projectiles or pulses.
     s.bolts=[];s.pulses=[];
@@ -156,8 +166,11 @@ function damageKeeper(s){
   }
 }
 function victory(s){
-  s.earned+=12;
-  s.stage='won';s.rift=null;s.bolts=[];s.pulses=[];
+  s.boss.open=0;
+  s.earned+=s.tide?18:12;
+  if(s.tide)s.stage='won';
+  else {s.stage='passage';s.gate={x:0,z:0};}
+  s.rift=null;s.bolts=[];s.pulses=[];
 }
 export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
@@ -191,7 +204,7 @@ export function update(s,input){
     s.z+=step*(s.dash?s.dz*19:-Math.cos(a)*5.5);
   }
   const b=s.boss,d=distance(s,b);
-  if(!s.grove && d<1.6){
+  if(!s.grove && b.hp && d<1.6){
     s.x=b.x+1.6*(s.x-b.x)/(d||1);
     s.z=b.z+1.6*(d?(s.z-b.z)/d:1);
   }
@@ -203,6 +216,10 @@ export function update(s,input){
   b.open=Math.max(0,b.open-step);
   strike(s,input);
   if(s.stage==='won')return;
+  if(s.stage==='passage'){
+    if(distance(s,s.gate)<1.35)enterTide(s);
+    return;
+  }
   if(s.shrine && distance(s,s.shrine)<1.2){
     s.ward=true;s.shrine=null;
   }
@@ -225,6 +242,7 @@ export function update(s,input){
     }
     return;
   }
+  if(s.tide)return tideTurn(s,step,hurt);
   if(s.rift){
     s.rift.time-=step;
     if(s.rift.time<=0)s.rift=null;
@@ -257,7 +275,7 @@ export function update(s,input){
         impact(s,b,'reflect');
         s.flash=.28;
         b.open=1.65;
-        damageKeeper(s);
+        damageBoss(s);
         return;
       }
     }else if(distance(s,v)<(s.guard?1.4:.54)){

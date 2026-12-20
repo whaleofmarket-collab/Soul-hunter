@@ -83,14 +83,14 @@ async function makeScene(B,engine,canvas,initial){
   const light=new B.PointLight('Lantern',new B.Vector3(0,2,0),scene);
   light.diffuse=new B.Color3(.45,.94,1);light.intensity=5;light.range=6;
   const ground=B.MeshBuilder.CreateGround('Floor',{width:96,height:96},scene);
-  const floors=['mountain_rock','ember_loam'].map((file,i)=>{
+  const floors=['mountain_rock','ember_loam','plains_ground'].map((file,i)=>{
     const mat=new B.PBRMaterial(file,scene);
-    mat.metallic=i?0:.18;mat.roughness=i?.93:.55;
+    mat.metallic=[.18,0,.32][i];mat.roughness=[.55,.93,.29][i];
     const tex=new B.Texture('assets/textures/'+file+'.jpg',scene);
     tex.uScale=tex.vScale=i?32:19;
     tex.wrapU=tex.wrapV=B.Texture.MIRROR_ADDRESSMODE;
     mat.albedoTexture=tex;
-    mat.albedoColor=i?new B.Color3(.72,.54,.42):new B.Color3(.29,.44,.55);
+    mat.albedoColor=i===2?new B.Color3(.26,.65,.92):i?new B.Color3(.72,.54,.42):new B.Color3(.29,.44,.55);
     return mat;
   });
   const moon=B.MeshBuilder.CreateSphere('Moon',{diameter:7},scene);
@@ -119,7 +119,7 @@ async function makeScene(B,engine,canvas,initial){
   });
   const build=geometry(),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
   const lighting=atmosphere(B,scene,sun,ground,moon);
-  let grove=null,spirit;
+  let grove=null,tide=false,spirit;
   if(B.SceneLoader.IsPluginForExtensionAvailable('.gltf')){
     try{
       const model=await B.SceneLoader.ImportMeshAsync('','assets/','wisp.gltf',scene);
@@ -134,15 +134,16 @@ async function makeScene(B,engine,canvas,initial){
     cam.position.set(...eye);cam.setTarget(cam.position.add(new B.Vector3(...f)));
     light.position.set(s.x,2.1,s.z);
     const {data,count,base}=build(s);
-    if(grove!==s.grove){
+    if(grove!==s.grove || tide!==!!s.tide){
+      tide=!!s.tide;
       grove=s.grove;
       environment(data,0,base);
-      ground.material=floors[Number(grove)];
+      ground.material=floors[tide?2:Number(grove)];
       boundary.setEnabled(!grove);
       scene.fogDensity=grove?.029:.026;
-      scene.fogColor=grove?new B.Color3(.53,.19,.085):new B.Color3(.075,.19,.235);
+      scene.fogColor=tide?new B.Color3(.15,.43,.62):grove?new B.Color3(.53,.19,.085):new B.Color3(.075,.19,.235);
       scene.clearColor=B.Color4.FromColor3(scene.fogColor);
-      sun.diffuse=grove?new B.Color3(1,.65,.39):new B.Color3(.85,.94,1);
+      sun.diffuse=tide?new B.Color3(.42,.82,1):grove?new B.Color3(1,.65,.39):new B.Color3(.85,.94,1);
     }
     actors(data,base,count);
     lighting(s);

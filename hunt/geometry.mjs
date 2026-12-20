@@ -1,3 +1,4 @@
+import {rayModel,crown} from './tide.mjs';
 import {sparks} from './impact.mjs';
 import {drawRift} from './fracture.mjs';
 import {oracleModel} from './oracle.mjs';
@@ -45,7 +46,6 @@ export function geometry(){
     }
   }
   ridges();
-  const staticCount=count;
   // Keep the forest in its own instance range so only one landscape draws.
   const court=data.slice(0,count*12);
   count=0;
@@ -80,7 +80,15 @@ export function geometry(){
   }
   ridges();
   const forest=data.slice(0,count*12);
-  let grove=null;
+  count=0;
+  ridges();
+  for(let i=0;i<80;i++){
+    const a=i*Math.PI/40,r=17+4*Math.sin(i*17)**2,h=2+8*Math.cos(i*13)**4;
+    segment(polar(a,r,0),polar(a+.05,r+1,h),1.5,.04,[.11,.34,.58]);
+    segment(polar(a-.04,r,.1),polar(a+.05,r+1,h),.09,.01,cyan);
+  }
+  const shoal=data.slice(0,count*12);
+  let region=null;
   function figure(s,role,x,z,heading,scale){
     const n=buildBones(s,bones,role);
     const sin=Math.sin(heading),cos=Math.cos(heading);
@@ -102,11 +110,12 @@ export function geometry(){
   }
   return s=>{
     const b=s.boss;
-    if(grove!==s.grove){
-      grove=s.grove;
-      data.set(grove?forest:court);
+    const landscape=s.tide?shoal:s.grove?forest:court;
+    if(region!==landscape){
+      region=landscape;data.set(region);
     }
-    count=grove?forest.length/12:staticCount;
+    const base=region.length/12;
+    count=base;
     for(const v of s.seals){
       const y=1.2+.15*Math.sin(s.t*3+v.x);
       ring(v.x,y,v.z,.52,s.t,amber);
@@ -121,7 +130,7 @@ export function geometry(){
       segment(p,[p[0]+.018,y+(s.grove?.092:.034),p[2]],size,.002,s.grove?amber:cyan);
     }
     // Lanterns between the arches, with drifting sparks.
-    for(let i=0;!s.grove && i<12;i++){
+    for(let i=0;!s.grove && !s.tide && i<12;i++){
       const a=i*Math.PI/6, base=polar(a,17,5),lamp=polar(a,17,3+.2*Math.sin(s.t+i));
       segment(base,lamp,.025,.025,brass);
       segment(lamp,polar(a,17,lamp[1]-.42),.21,.1,amber);
@@ -142,6 +151,7 @@ export function geometry(){
       ring(x,1.5,z,.77,s.t,violet);
     }
     for(const w of s.pack){
+      if(w.kind==='ray'){rayModel(s,w,segment,orb);continue;}
       if(w.kind==='oracle'){
         oracleModel(s,w,segment,orb);
         continue;
@@ -152,7 +162,8 @@ export function geometry(){
         for(let i=0;i<32;i++)segment(mark(i),mark(i+1),.048,.048,red);
       }
     }
-    if(!s.grove && b.hp){
+    if(s.tide && b.hp)crown(s,segment,orb,ring);
+    else if(!s.grove && b.hp){
       const angle=Math.atan2(s.x-b.x,b.z-s.z);
       figure(s,'keeper',b.x,b.z,angle,.022);
       if(b.hp<=2){
@@ -172,6 +183,6 @@ export function geometry(){
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
     warden(s,segment);
     sparks(s,segment);
-    return {data,count,base:grove?forest.length/12:staticCount};
+    return {data,count,base};
   };
 }

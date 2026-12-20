@@ -1,3 +1,4 @@
+import {tideCue} from './tide.mjs';
 import {soundtrack} from './audio.mjs';
 import {keeperCue} from './fracture.mjs';
 import {oracleCue} from './oracle.mjs';
@@ -165,7 +166,7 @@ function hud(){
   }
   if(s.chain>0 && !s.swing && target===s.chainTarget)text='J · Ember return +1 damage';
   if(ledge(s))text='E · Vault stone';
-  $('#tip').textContent=keeperCue(s)||oracleCue(s)||text;
+  $('#tip').textContent=tideCue(s)||keeperCue(s)||oracleCue(s)||text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
     '    /    Shift · '+(s.rest?s.rest.toFixed(1):'Dash');
   map.clearRect(0,0,252,252);
@@ -185,7 +186,7 @@ function hud(){
     for(const b of rocks)dot(b.x,b.z,b.r*unit,'#a97b65');
     dot(target.x,target.z,4,'white');
   }
-  if(!s.grove)dot(s.boss.x,s.boss.z,10,'#ff7461');
+  if(!s.grove && s.boss.hp)dot(s.boss.x,s.boss.z,10,'#ff7461');
   if(s.gate)dot(s.gate.x,s.gate.z,12,'#66ffeb');
   if(s.shrine)dot(s.shrine.x,s.shrine.z,11,'#cc82ff');
   for(const w of s.pack)dot(w.x,w.z,10,w.kind==='oracle'?'#d78aff':'#ff4324');
@@ -215,7 +216,13 @@ function frame(now){
       clock-=step;
       if(s.stage==='lost'||s.stage==='won'){
         const won=s.stage==='won';
-        menu(won?'Curse broken':'The court falls silent',won?'The three seals are free. The Keeper has fallen.':'Strike wolves with J. Reflect orbs with Space. Dash out of red circles with Shift.',!won && s.checkpoint?(s.checkpoint.grove?'Retry Ember Grove':'Retry Keeper'):'Hunt again');
+        const title=won?'Curse broken':s.tide?'Lost beneath the tide':'The court falls silent';
+        const hint=won?'The Keeper and Tide Crown have fallen. The Shoal is free.':
+          s.tide?'Sidestep the rays. Reflect the expanding ring with Space, then strike the Crown with J.':
+          'Strike wolves with J. Reflect orbs with Space. Dash out of red circles with Shift.';
+        const cp=s.checkpoint;
+        const area=cp?.tide?(cp.duel?'Tide Crown':'Glass Shoal'):cp?.grove?'Ember Grove':'Keeper';
+        menu(title,hint,!won && cp?'Retry '+area:'Hunt again');
         break;
       }
     }

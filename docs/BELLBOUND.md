@@ -399,3 +399,9 @@ Run node hunt/impact.test.mjs for camera and combat feedback checks. A seeded cl
 Start the hunt to unlock Web Audio. M or the menu sound button toggles audio and saves hunt.muted independently from progression. Pausing, opening the Forge or losing focus suspends playback. Synthesized music changes key between environments and increases tempo and percussion through pack combat and the three Keeper stages. Stereo cues use camera-relative pan and distance at onset. This is procedural stereo, without environmental occlusion or recorded performances.
 
 Run node hunt/audio.test.mjs for direction, attenuation, intensity and silent fallback. Chromium automation measured nonzero Web Audio analyser output on software WebGPU, Babylon WebGL2 and Lite, checked pause, resume and mute, and confirmed the saved mute state after reload. Physical speaker and headphone balance still needs listening tests.
+
+## Milestone 39 · Glass Shoal
+
+Keeper victory pays 12 souls and opens the cyan gate at the Court centre. Entering restores health. Two Glass Rays lock their dive lanes before charging. Each awards four souls. The Tide Crown sends faster waves as it loses health. Reflect at contact with Space, then land a single J hit during the 2.85-second opening. Three hits complete the campaign for 18 additional souls. Session checkpoints cover Shoal entry and the Crown duel. Forge upgrades still persist across reloads.
+
+Run node hunt/test.mjs for the complete campaign simulation and node hunt/tide.test.mjs for retries, lane lock and close-range parry timing. Chromium software WebGPU, WebGL2 and Lite tests used a seeded gate and boss retry to verify the arena, expanding wave and unguarded damage. Lite uses the Court floor shader beneath the new crystal landscape.

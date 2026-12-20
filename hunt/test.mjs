@@ -34,9 +34,23 @@ for(let i=0;i<1500 && s.stage==='boss';i++){
   update(s,{reflect,side:move?1:escape?-1:0,forward:move && s.boss.hp===1?1:0});
 }
 assert.ok(pulse);
-assert.equal(s.stage,'won');
+assert.equal(s.stage,'passage');
 assert.equal(s.hp,5);
-console.log('Court camera, movement, defeat and flawless victory passed');
+const beforeShoal=s.earned;
+let rays=false,reflections=0;
+for(let i=0;i<2200 && s.stage!=='won';i++){
+  const target=nearest(s),d=distance(s,target);
+  s.yaw=Math.atan2(target.x-s.x,s.z-target.z);
+  rays ||= s.stage==='shoal';
+  const reflect=s.wave && d-s.wave.radius<1.6 && !s.guard;
+  if(reflect)reflections++;
+  update(s,{forward:d>(s.gate?1:1.9)?1:0,attack:s.pack.length>0||s.boss.open>0,reflect});
+}
+assert.ok(rays);
+assert.equal(reflections,3);
+assert.equal(s.stage,'won');
+assert.equal(s.earned-beforeShoal,26);
+console.log('Court camera, movement, defeat and flawless Keeper and Shoal victory passed');
 const wolf=create();
 while(!wolf.pack[0])update(wolf,{forward:1});
 while(wolf.pack[0].state==='hunt')update(wolf,{});

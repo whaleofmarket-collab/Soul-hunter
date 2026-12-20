@@ -44,7 +44,7 @@ export function soundtrack(){
     const n=intensity(s),now=ctx.currentTime;
     next=Math.max(next,now);
     while(next<now+.12){
-      const root=(s.grove?55:73.416)*[1,.84,.75,.89][Math.floor(beat/8)%4];
+      const root=(s.tide?65.406:s.grove?55:73.416)*[1,.84,.75,.89][Math.floor(beat/8)%4];
       if(beat%8===0){
         note(next,root,root,3.8,.14,0,'triangle',.28);
         note(next,root*3,root*3.006,3.2,.06,-.4,'sine',.42);
@@ -97,6 +97,7 @@ export function soundtrack(){
     }
     for(const e of s.impacts)once(e,e,e.kind);
     for(const v of s.bolts)if(!v.returned)once(v,v,'bolt');
+    once(s.wave,s.boss,'pulse');
     once(s.rift,s.boss,'rift');
     for(const p of s.pulses)once(p,s.boss,'pulse');
   }
