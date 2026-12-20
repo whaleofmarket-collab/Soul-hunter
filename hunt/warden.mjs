@@ -90,4 +90,5 @@ export function warden(s,segment){
       bone(blade(t,1.77),blade(t-.011,1.77),.048-i*.0038,.044-i*.0038,edge);
     }
   }
+  return {position:world(chest(0,0,0)),yaw:s.heading+twist};
 }

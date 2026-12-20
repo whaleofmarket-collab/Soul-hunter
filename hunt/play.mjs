@@ -69,6 +69,35 @@ soundButton.onclick=()=>{
   soundSetting();
 };
 soundSetting();
+let portrait=null;
+function leavePortrait(){
+  if(!portrait)return;
+  portrait=null;drag=null;keys.clear();
+  $('#portrait').hidden=true;
+  $('aside').hidden=false;
+  if(draw)draw(s);
+  $('#inspect').focus();
+}
+function inspect(){
+  if(!draw||forge.open)return;
+  if(active)pause();
+  portrait=create();
+  Object.assign(portrait,{portrait:true,x:0,z:0,yaw:Math.PI-.46,pitch:.06,
+    zoom:1.04,focus:1.43,seals:[]});
+  portrait.boss.hp=0;
+  $('aside').hidden=true;
+  $('#portrait').hidden=false;
+  $('#zoom').textContent='Full figure';
+  $('#leave').focus();
+}
+$('#inspect').onclick=inspect;
+$('#leave').onclick=leavePortrait;
+$('#zoom').onclick=()=>{
+  const full=portrait.zoom<2;
+  portrait.zoom=full?2.45:1.04;
+  portrait.focus=full?.76:1.43;
+  $('#zoom').textContent=full?'Close up':'Full figure';
+};
 function menu(title,description,button){
   active=false;audio.pause();
   keys.clear();
@@ -82,7 +111,7 @@ function pause(){
   if(active)menu('Paused','J strikes wolves. Gold marks seals, cyan marks gates and violet marks the shield shrine. Reflect red orbs just before impact. Move out of marked ground.','Resume');
 }
 function failure(){
-  draw=null;
+  draw=null;leavePortrait();
   menu('3D unavailable','This mode needs WebGL2. Check hardware acceleration or choose Bellbound or Classic below.','Reload');
 }
 function play(){
@@ -106,10 +135,16 @@ addEventListener('keydown',e=>{
     if(e.code==='KeyB'&&!e.repeat)forge.close();
     return;
   }
+  if(portrait){
+    if(e.code==='Escape'||(e.code==='KeyP'&&!e.repeat))leavePortrait();
+    else if(e.code.startsWith('Arrow')){e.preventDefault();keys.add(e.code);}
+    return;
+  }
+  if(e.code==='KeyP'&&!e.repeat){inspect();return;}
   if(e.code==='KeyM'&&!e.repeat){soundButton.click();return;}
   if(e.code==='KeyB'&&!e.repeat){openForge();return;}
   if(!active){
-    if(e.code==='Enter' && !document.activeElement.matches('a,summary,#smith,#sound') && !e.repeat){e.preventDefault();play();}
+    if(e.code==='Enter' && !document.activeElement.matches('a,summary,#smith,#sound,#inspect') && !e.repeat){e.preventDefault();play();}
     return;
   }
   if(e.code==='Escape'){pause();return;}
@@ -129,14 +164,14 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 function pointers(){
 canvas.onpointerdown=e=>{
-  if(active){
+  if(active||portrait){
     canvas.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   }
 };
 canvas.onpointermove=e=>{
-  if(active && drag?.id===e.pointerId){
-    look(s,(e.clientX-drag.x)*.006,(e.clientY-drag.y)*.005);
+  if((active||portrait) && drag?.id===e.pointerId){
+    look(portrait||s,(e.clientX-drag.x)*.006,(e.clientY-drag.y)*.005);
     drag.x=e.clientX;drag.y=e.clientY;
   }
 };
@@ -199,7 +234,12 @@ function hud(){
 }
 function frame(now){
   if(!draw)return;
-  if(active){
+  if(portrait){
+    const dt=Math.min(.1,(now-last)/1000);
+    if(!motion.matches)portrait.t+=dt;
+    look(portrait,(held('ArrowRight')-held('ArrowLeft'))*dt*1.7,(held('ArrowDown')-held('ArrowUp'))*dt);
+    draw(portrait);
+  }else if(active){
     clock+=Math.max(0,Math.min(.15,(now-last)/1000));
     while(clock>=step){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,
@@ -237,6 +277,7 @@ try{
   $('#backend').textContent=result.label+' · '+targets;
   canvas.addEventListener('webglcontextlost',failure);
   pointers();draw(s);hud();
+  $('#inspect').disabled=false;
   $('#go').textContent='Begin hunt →';
   requestAnimationFrame(frame);
 }catch(error){console.warn(error);failure();}

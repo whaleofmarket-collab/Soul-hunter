@@ -411,3 +411,9 @@ Run node hunt/test.mjs for the complete campaign simulation and node hunt/tide.t
 Babylon renders the two Glass Rays with reusable deforming wing meshes. Lite follows the same pose with segmented fins. Simulation-time blending moves the wings from glide to raised warning, swept dive and recovery. The Warden has layered greaves, gilded shoulder plates and mantle embroidery. The Shoal perimeter now includes a ruined aqueduct and smaller crystal formations. Attack timing and rewards are unchanged.
 
 Run node hunt/wings.test.mjs for 170 frames of wing motion, seam continuity and both geometry budgets. A seeded close-range dive was checked in Chromium software WebGPU, WebGL2 and Lite. Models are procedural.
+
+## Milestone 41 · Warden plate and portrait
+
+Babylon renders a procedural three-material armor set anchored to chest rotation and displacement. The visor, steel and gilding use separate PBR materials. Lite retains the segmented armor. Select View Warden or press P, drag or use the arrow keys to orbit, and switch between close-up and full figure. Esc returns to the menu. Opening this view during play pauses the run and uses a separate preview state.
+
+Run node hunt/plate.test.mjs for mesh indices, harness movement and camera focus. Software Chromium exercised both views, exit, pause and resume on WebGPU, Babylon WebGL2 and Lite. No imported skeletal mesh or authored cinematic is included.

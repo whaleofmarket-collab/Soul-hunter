@@ -40,3 +40,9 @@ dialog p{font-size:14px}
 @media(max-height:550px){.cover h1{font-size:min(7vw,11vh)}p{font-size:13px}#map{width:80px;height:80px}aside{padding-block:3vh}button{padding:8px 11px}}
 body:has(#forge[open]) aside{visibility:hidden}
 #backend{font:12px system-ui;color:#a6c4ca;margin-top:12px}
+body:has(#portrait:not([hidden])) :is(header,footer,#map){display:none}
+#portrait{position:fixed;inset:auto 0 0;padding:24px 4%;background:linear-gradient(transparent,#030b15db);text-align:center}
+#portrait span{display:block;font:22px Georgia;letter-spacing:.24em;margin-bottom:12px}
+#portrait p{margin:8px auto 0;font-size:12px}
+#inspect{margin-top:5px}
+@media(max-height:600px){#portrait{padding:10px}#portrait span,#portrait p{display:none}}

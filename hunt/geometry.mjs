@@ -197,8 +197,8 @@ export function geometry(membrane=false){
     drawRift(s,segment);
     for(const v of s.bolts)orb(v.x,1.17,v.z,.27,v.returned?cyan:red);
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
-    warden(s,segment);
+    const anchor=warden(s,segment);
     sparks(s,segment);
-    return {data,count,base};
+    return {data,count,base,anchor};
   };
 }

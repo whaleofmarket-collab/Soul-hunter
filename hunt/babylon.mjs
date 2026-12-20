@@ -1,3 +1,4 @@
+import {armor} from './plate.mjs';
 import {membranes} from './wings.mjs';
 import {atmosphere} from './atmosphere.mjs';
 import {geometry} from './geometry.mjs';
@@ -118,6 +119,7 @@ async function makeScene(B,engine,canvas,initial){
     disc.material=mat;
     return disc;
   });
+  const fit=armor(B,scene);
   const fins=membranes(B,scene),build=geometry(true),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
   const lighting=atmosphere(B,scene,sun,ground,moon);
   let grove=null,tide=false,spirit;
@@ -133,8 +135,9 @@ async function makeScene(B,engine,canvas,initial){
     engine.setSize(Math.round(innerWidth*factor),Math.round(innerHeight*factor));
     const {eye,f}=camera(s);
     cam.position.set(...eye);cam.setTarget(cam.position.add(new B.Vector3(...f)));
-    light.position.set(s.x,2.1,s.z);
-    const {data,count,base}=build(s);
+    light.position.set(s.x+(s.portrait?.8:0),2.1,s.z-(s.portrait?1.4:0));
+    const {data,count,base,anchor}=build(s);
+    fit(anchor);
     if(grove!==s.grove || tide!==!!s.tide){
       tide=!!s.tide;
       grove=s.grove;
@@ -149,6 +152,7 @@ async function makeScene(B,engine,canvas,initial){
     actors(data,base,count);
     fins(s);
     lighting(s);
+    if(spirit)spirit.setEnabled(!s.portrait);
     if(spirit)spirit.position.set(s.x-.72*Math.cos(s.heading),1.85+s.lift+.09*Math.sin(s.t*3),s.z-.72*Math.sin(s.heading));
     const p=s.pulses[0];
     for(const ring of [pulse,fuse]){

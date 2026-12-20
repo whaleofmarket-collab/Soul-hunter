@@ -19,10 +19,11 @@ export function create(){
   };
 }
 export function camera(s){
-  const pitch=s.pitch, yaw=s.yaw,arm=boom(s);
+  const pitch=s.pitch, yaw=s.yaw,arm=s.portrait?s.zoom:boom(s);
   const f=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
   const r=[Math.cos(yaw),0,Math.sin(yaw)];
   const u=[Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];
+  if(s.portrait)return {f,r,u,eye:[-f[0]*arm,s.focus-f[1]*arm,-f[2]*arm]};
   return {f,r,u,eye:[s.x+r[0]*.85-f[0]*arm,1.64+s.lift*.46-f[1]*arm,s.z+r[2]*.85-f[2]*arm]};
 }
 export function look(s,dx,dy){
