@@ -1,3 +1,4 @@
+import {resolutionController} from './quality.mjs';
 import {createArena} from './arena.mjs';
 // Optional WebGL2 landscape. The foreground stays on the transparent game canvas.
 const vertex=`#version 300 es
@@ -42,7 +43,9 @@ void main(){
   color=vec4(base+tint*veil*(1.+scene.w)+aura,1.);
 }`;
 
-export function createAtmosphere(front,spatial=false,makeHunter=null){
+export function createAtmosphere(front,spatial=false,makeHunter=null,adaptive=false){
+  const chooseScale=resolutionController();
+  let last=0,previous=-1;
   const surface=document.createElement('canvas');
   surface.width=front.width;
   surface.height=front.height;
@@ -97,6 +100,17 @@ export function createAtmosphere(front,spatial=false,makeHunter=null){
   return (layer,state)=>{
     if(!gl || gl.isContextLost())return false;
     try{
+      if(spatial && adaptive){
+        const now=performance.now();
+        const scale=chooseScale(state.t>previous && last ? now-last : 0);
+        last=now;
+        previous=state.t;
+        if(surface.width!==Math.round(front.width*scale)){
+          surface.width=Math.round(front.width*scale);
+          surface.height=Math.round(front.height*scale);
+          gl.viewport(0,0,surface.width,surface.height);
+        }
+      }
       if(source!==state.level){
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,layer);
         if(gl.getError()!==gl.NO_ERROR)return fallback();

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {start} from './sim.mjs';
 import {pose,buildBones} from './hunter.mjs';
 
-const data=new Float32Array(48*12);
+const data=new Float32Array(64*12);
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6,[x,y].join(' vs '));
 let poses=0;

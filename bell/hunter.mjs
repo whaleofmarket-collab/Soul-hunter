@@ -1,3 +1,4 @@
+import {predatorBones} from './predator.mjs';
 // Pose space is in combat pixels, facing right, Y up. Two-link chains bend
 // in the sagittal plane. The weapon drives the hands, the ground drives feet.
 function joint(a,b,len,bend){
@@ -72,15 +73,19 @@ void main(){
 const cloth=[.10,.17,.22],iron=[.24,.32,.39],leather=[.23,.13,.10];
 const brass=[.92,.63,.24],black=[.035,.04,.055],soul=[.34,1.5,1.24];
 
-export function buildBones(s,data){
+export function buildBones(s,data,predator=false){
   let count=0;
-  const {hip,shoulder,limbs,weapon,guard,release,run}=pose(s);
   function bone(a,b,z,r,t,color,width=1,z2=z){
     const i=count++*12;
     data[i]=a[0];data[i+1]=a[1];data[i+2]=z;data[i+3]=r;
     data[i+4]=b[0];data[i+5]=b[1];data[i+6]=z2;data[i+7]=t;
     data[i+8]=color[0];data[i+9]=color[1];data[i+10]=color[2];data[i+11]=width;
   }
+  if(predator){
+    predatorBones(s,bone);
+    return count;
+  }
+  const {hip,shoulder,limbs,weapon,guard,release,run}=pose(s);
   const [x,y]=shoulder;
   const hem=-19-run*13+3*Math.sin(s.t*7);
   for(const {side,foot,knee,hand,elbow} of limbs){
@@ -124,6 +129,14 @@ export function buildBones(s,data){
     bone(weapon(34,3),weapon(47,3+h*(4+guard*6)),-5,2.4,.6,brass);
   }
   bone(weapon(41,3),weapon(46,3),-5,2+release*3,1,soul);
+  // Hood piping, gorget, shoulder scales and a glowing sight.
+  bone([x-7,y+20],[x+8,y+18],-8,1.15,.85,brass);
+  bone([x+7,y+9],[x+12,y+10],-9,1,1,iron);
+  for(let i=0;i<3;i++){
+    bone([x-6+i,y+3-i*3],[x+3+i,y+1-i*3],-15,2,1.2,i===0?brass:iron);
+  }
+  bone(weapon(11,7),weapon(17,7),-5,1.8,1.6,brass);
+  bone(weapon(17,7),weapon(19,7),-5,1.6,1.2,soul);
   return count;
 }
 
@@ -154,7 +167,7 @@ export function createHunter(gl){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.STATIC_DRAW);
   gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
   gl.enableVertexAttribArray(0);
-  const data=new Float32Array(48*12);
+  const data=new Float32Array(64*12);
   gl.bindBuffer(gl.ARRAY_BUFFER,instances);
   gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
   for(let i=1;i<=3;i++){
@@ -165,17 +178,15 @@ export function createHunter(gl){
   gl.bindVertexArray(null);
   return {
     draw(s){
-      const count=buildBones(s,data);
       gl.useProgram(program);
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER,instances);
       gl.enable(gl.DEPTH_TEST);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*12);
-      gl.uniform1f(origin,s.x);
-      gl.uniform1f(face,s.face);
-      gl.uniform3f(lighting,s.level,Math.min(1,s.guard*8),Math.max(0,s.hurt-1)*3);
-      gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.length/3,count);
+      if(s.stage==='ritual'){
+        const b=s.beast;
+        drawActor(s,true,b.x,b.dir);
+      }
+      drawActor(s,false,s.x,s.face);
       gl.disable(gl.DEPTH_TEST);
       gl.bindVertexArray(null);
     },
@@ -186,4 +197,14 @@ export function createHunter(gl){
       gl.deleteProgram(program);
     }
   };
+  function drawActor(s,predator,x,dir){
+    const count=buildBones(s,data,predator);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*12);
+    gl.uniform1f(origin,x);
+    gl.uniform1f(face,dir);
+    if(predator)gl.uniform3f(lighting,s.level,0,s.beast.state==='warn' ? .55 : 0);
+    else gl.uniform3f(lighting,s.level,Math.min(1,s.guard*8),Math.max(0,s.hurt-1)*3);
+    gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.length/3,count);
+  }
 }

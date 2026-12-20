@@ -32,12 +32,12 @@ const frame=()=>new Promise(requestAnimationFrame);
 export async function compare(){
   const canvas=document.querySelector('canvas'),out=document.querySelector('pre');
   const poses=samples(),report=[];
-  for(const [mode,rig] of [['canvas',false],['webgl2',false],['3d',false],['3d',true]]){
-    const name=mode+(rig?' rig':' sprite');
+  for(const [mode,rig,adaptive] of [['canvas',false],['webgl2',false],['3d',false],['3d',true],['3d',true,true]]){
+    const name=mode+(rig?' rig':' sprite')+(adaptive?' adaptive':'');
     out.textContent='Measuring '+name;
     canvas.parentElement.querySelectorAll('canvas:not([data-front])').forEach(el=>el.remove());
     canvas.dataset.renderer='canvas';
-    const atmosphere=mode==='canvas'?null:createAtmosphere(canvas,mode==='3d',rig?createHunter:null);
+    const atmosphere=mode==='canvas'?null:createAtmosphere(canvas,mode==='3d',rig?createHunter:null,adaptive);
     const renderer=createRenderer(canvas,{atmosphere});
     await renderer.warm();
     const intervals=[];
@@ -60,7 +60,7 @@ export async function compare(){
     }
     intervals.sort((a,b)=>a-b);
     const n=intervals.length;
-    report.push({name,frames:n,drawMs:+(cpu/n).toFixed(3),
+    report.push({name,frames:n,finalWidth:canvas.parentElement.querySelector('canvas').width,drawMs:+(cpu/n).toFixed(3),
       medianMs:+intervals[Math.floor(n/2)].toFixed(2),p95Ms:+intervals[Math.ceil(.95*n)-1].toFixed(2),
       over25ms:intervals.filter(ms=>ms>25).length});
   }

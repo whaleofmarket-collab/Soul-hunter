@@ -214,8 +214,7 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
         text('LUNGE',a.x,287,16,red);
       }
       const leap=a.state==='leap';
-      if(rigged && Math.abs(a.x-s.x)<55)c.globalAlpha=.5;
-      figure(s,l.beast,a.x,390-(leap?42*Math.sin(Math.PI*a.time/.46):0),a.state==='stun'?40:68,a.dir,a.state==='hunt',leap?-.14:0);
+      if(!rigged)figure(s,l.beast,a.x,390-(leap?42*Math.sin(Math.PI*a.time/.46):0),a.state==='stun'?40:68,a.dir,a.state==='hunt',leap?-.14:0);
       c.globalAlpha=1;
       for(const x of [120,840]){
         const active=x===s.caster;

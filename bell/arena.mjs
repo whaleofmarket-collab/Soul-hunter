@@ -96,6 +96,7 @@ in vec3 norm;
 in float material;
 uniform vec4 light;
 uniform vec2 shadow;
+uniform float pixelScale;
 out vec4 color;
 float noise(vec3 p){
   p=fract(p*.1031);p+=dot(p,p.yzx+33.33);
@@ -124,7 +125,7 @@ void main(){
     stone*=1.-.8*max(contact(light.x,35.),contact(shadow.x,62.));
   }
   float fog=smoothstep(20.,490.,world.z);
-  float fade=(1.-smoothstep(325.,510.,world.z))*smoothstep(0.,125.,gl_FragCoord.y);
+  float fade=(1.-smoothstep(325.,510.,world.z))*smoothstep(0.,125.*pixelScale,gl_FragCoord.y);
   color=vec4(mix(stone,haze,fog*.78)*(.33+.67*(1.-smoothstep(280.,415.,world.y))),fade);
 }`;
 
@@ -153,6 +154,7 @@ export function createArena(gl){
   gl.bindVertexArray(null);
   const uniform=name=>gl.getUniformLocation(program,name);
   const eye=uniform('camera'),light=uniform('light'),shadow=uniform('shadow');
+  const pixelScale=uniform('pixelScale');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let level=-1,count=0,pan=0,lift=0,previous=0;
   return {
@@ -175,6 +177,7 @@ export function createArena(gl){
         lift+=((s.stage==='boss'?30:0)+charge*40-lift)*blend;
       }
       gl.useProgram(program);
+      gl.uniform1f(pixelScale,gl.drawingBufferHeight/540);
       gl.uniform2f(eye,pan,lift);
       gl.uniform4f(light,s.x-480,s.level,s.guard?1:0,s.boss.x-480);
       gl.uniform2f(shadow,(s.stage==='ritual'?s.beast.x:s.boss.x)-480,charge+s.flash);

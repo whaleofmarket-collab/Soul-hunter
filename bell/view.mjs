@@ -25,7 +25,7 @@ if(mode==='webgl2' || mode==='3d'){
       try {makeHunter=(await import('./hunter.mjs')).createHunter;}
       catch(error){console.warn('Using sprite hunter',error);}
     }
-    atmosphere=createAtmosphere(surface,mode==='3d',makeHunter);
+    atmosphere=createAtmosphere(surface,mode==='3d',makeHunter,params.get('quality')!=='fixed');
   } catch(error){ console.warn('Using Canvas landscape',error); }
 }
 const {draw}=createRenderer(surface,{atmosphere});

@@ -203,3 +203,40 @@ The first offscreen rig experiment averaged 11.896 ms of draw submission.
 Sharing the context removed the expensive surface copy. The preview still
 missed many frames here. Next profile on mobile hardware and evaluate
 adaptive landscape resolution before expanding the rig to enemies.
+
+## Milestone 11 — articulated predators and adaptive resolution
+
+Open [3D preview](../bell.html?renderer=3d) for the wolf and hyena rigs.
+The wolf has a long tail and a low shoulder line. The hyena has higher
+shoulders, a short tail and spotted flanks. Four legs, jaw, ears and tail
+follow the existing hunt, warning, leap and stun states. The hunter gains
+hood trim, layered shoulder armor and a luminous weapon sight. Birds and
+bosses still use painted sprites. Both rigs reuse the same instanced geometry
+and shader. The hunter draws last so contacts cannot hide the player.
+
+Adaptive resolution is enabled only in the 3D preview. It scales the WebGL
+surface between 960 × 540, 768 × 432 and 640 × 360. The foreground remains
+960 × 540 for HUD, warnings, controls and projectile visibility. Slow windows
+of 48 frames lower resolution by one step when at least 14 frames exceed
+25 ms. Five consecutive windows with at most one slow frame each restore
+one step. Pauses and gaps over 200 ms clear the timing history.
+Use [fixed resolution](../bell.html?renderer=3d&quality=fixed) for comparison.
+
+Run node bell/predator.test.mjs, node bell/hunter.test.mjs,
+node bell/arena.test.mjs and node bell/test.mjs. The [graphics comparison](../bell-profile.html?graphics=1)
+includes the same 225 recorded poses for fixed and adaptive rendering.
+
+Headless Chromium, isolated run on 2026-12-20. Each row uses 225 frames.
+
+| Mode | Median interval ms | p95 interval ms | Over 25 ms |
+| --- | ---: | ---: | ---: |
+| Canvas sprite | 16.7 | 16.7 | 1 |
+| WebGL2 atmosphere sprite | 33.3 | 50.0 | 167 |
+| 3D sprite | 50.1 | 83.4 | 224 |
+| Fixed 3D rigs | 66.7 | 99.9 | 225 |
+| Adaptive 3D rigs | 50.0 | 83.3 | 214 |
+
+The adaptive pass ended at 640 × 360. Frame pacing remains poor in the
+cloud browser. These figures do not predict phone performance. Keep the
+preview optional. Next isolate terrain and atmospheric shader cost on real
+hardware before enabling more expensive geometry.
