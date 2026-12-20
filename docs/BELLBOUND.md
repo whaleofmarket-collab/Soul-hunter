@@ -317,3 +317,7 @@ M_LoamV2 estimates roughness and normal detail from the shared loam texture. The
 ## Milestone 21 · Unreal hunter motion prototype
 
 Replaced the single cylinder with a 22-part procedural hunter, mantle and sheathed relic. CPU pose tests cover 1,800 frames including transitions, limb lengths and bounds. Rerun the material importer for the new palette. UE compilation and in-engine movement still require testing. Combat remains in the browser game.
+
+## Milestone 22 · Unreal Sentinel duel
+
+The Unreal prototype adds a floating Sentinel on the central path, a combat HUD, light chains, heavy counters, stamina, parry, directional dodge and R to retry. The hunter now has 23 primitive parts including the weapon. Standalone C++ tests cover combat timing, occlusion flags, stamina, both outcomes and pose bounds. UE compilation and in-engine play remain unverified. In particular check collision traces against pillars, movement during dodges, the weapon arc and HUD timing. The browser build is unchanged.

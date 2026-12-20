@@ -8,6 +8,7 @@ namespace HunterPose
     struct Point { double X,Y,Z; };
     struct Motion
     {
+        double Slash=0, Guard=0, Roll=0;
         double Phase=0, Time=0, Run=0, Air=0;
         void Advance(double Dt, double Speed, bool Falling)
         {
@@ -29,8 +30,8 @@ namespace HunterPose
     void Build(const Motion& M, Emit Part)
     {
         const auto Cloth=Finish::Cloth, Iron=Finish::Iron, Copper=Finish::Copper;
-        const double Run=M.Run*(1-M.Air), Lean=11*Run+6*M.Air;
-        const double Hip=-3-6*Run-3*Run*std::abs(std::sin(M.Phase));
+        const double Run=M.Run*(1-M.Air), Lean=11*Run+6*M.Air+12*M.Slash+18*M.Roll;
+        const double Hip=-3-17*M.Roll-6*Run-3*Run*std::abs(std::sin(M.Phase));
         const double Chest=Hip+52+std::sin(M.Time*3);
         Part(Point{0,0,Hip},Point{Lean,0,Chest},29,43,Cloth);
         Part(Point{0,0,Hip+3},Point{1,0,Hip+10},32,46,Iron);
@@ -41,6 +42,7 @@ namespace HunterPose
         Part(Point{Lean-13,0,Chest},Point{-19-21*Run,0,Hip-31+9*Run},10,51,Cloth);
         Part(Point{-23-10*Run,-23,Hip-15},Point{Lean-20,25,Chest+18},7,7,Iron);
         Part(Point{Lean-20,25,Chest+18},Point{Lean-20,34,Chest+31},6,6,Copper);
+        Point Grip{};
         for (int Side=-1; Side<=1; Side+=2)
         {
             const double Step=Side*std::cos(M.Phase)*Run;
@@ -53,11 +55,18 @@ namespace HunterPose
             Part(Point{Ankle.X-7,Root.Y,Ankle.Z},Point{Ankle.X+17,Root.Y,Ankle.Z},15,15,Cloth);
             Point Shoulder{Lean,Side*26.,Chest-6};
             Point Hand{Lean+10-28*Step,Shoulder.Y,Chest-62+12*Run+18*M.Air};
+            if(Side==1){
+                Hand.X+=(Lean+42-Hand.X)*M.Slash+(Lean+26-Hand.X)*M.Guard;
+                Hand.Z+=36*M.Slash+48*M.Guard;
+                Grip=Hand;
+            }
             Point Elbow=Joint(Shoulder,Hand,32,-1);
             Part(Shoulder,Elbow,16,16,Cloth);
             Part(Elbow,Hand,14,14,Iron);
             Part(Point{Lean,Shoulder.Y,Chest-14},Point{Lean,Shoulder.Y,Chest+3},24,23,Iron);
             Part(Point{Lean,Shoulder.Y,Chest-11},Point{Lean,Shoulder.Y,Chest-8},25,24,Copper);
         }
+        const double Reach=22+117*M.Slash+32*M.Guard;
+        Part(Grip,Point{Grip.X+Reach,Grip.Y-20*M.Guard,Grip.Z+28*M.Guard-12},6,6,Copper);
     }
 }

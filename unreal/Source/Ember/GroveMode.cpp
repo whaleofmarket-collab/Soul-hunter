@@ -47,6 +47,16 @@ AGroveWalker::AGroveWalker()
         Piece->SetStaticMesh(Body.Object);
         Parts.Add(Piece);
     });
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+    for (int32 I=0; I<7; ++I)
+    {
+        auto* Piece=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Warden%d"),I));
+        Piece->SetupAttachment(GetRootComponent());
+        Piece->SetAbsolute(true,true,true);
+        Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Piece->SetStaticMesh(CubeMesh.Object);
+        Sentinel.Add(Piece);
+    }
     ApplyPose();
 }
 
@@ -58,6 +68,10 @@ void AGroveWalker::BeginPlay()
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Iron.M_Iron")),
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Copper.M_Copper"))
     };
+    for (int32 I=0; I<Sentinel.Num(); ++I)
+        if (auto* Mat=Palette[I==0?1:2]) Sentinel[I]->SetMaterial(0,Mat);
+    Anchor=FVector(-1300,0,100*Relief::Height(-13,0)+110);
+    DrawSentinel();
     int32 Index=0;
     HunterPose::Build(Motion,[&](auto,auto,double,double,HunterPose::Finish Finish){
         if (auto* Mat=Palette[static_cast<int>(Finish)]) Parts[Index]->SetMaterial(0,Mat);
@@ -81,7 +95,6 @@ void AGroveWalker::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     Motion.Advance(DeltaSeconds,GetVelocity().Size2D(),GetCharacterMovement()->IsFalling());
-    ApplyPose();
     auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->IsLocalController()) return;
     float DX, DY;
@@ -91,10 +104,11 @@ void AGroveWalker::Tick(float DeltaSeconds)
     View.Pitch = FMath::Clamp(FRotator::NormalizeAxis(View.Pitch) - DY * .24, -65., 40.);
     PC->SetControlRotation(View);
     const FRotationMatrix Basis(FRotator(0,View.Yaw,0));
-    AddMovementInput(Basis.GetUnitAxis(EAxis::X), PC->IsInputKeyDown(EKeys::W)-PC->IsInputKeyDown(EKeys::S));
-    AddMovementInput(Basis.GetUnitAxis(EAxis::Y), PC->IsInputKeyDown(EKeys::D)-PC->IsInputKeyDown(EKeys::A));
-    GetCharacterMovement()->MaxWalkSpeed = PC->IsInputKeyDown(EKeys::LeftShift) ? 920 : 510;
-    if (PC->WasInputKeyJustPressed(EKeys::SpaceBar)) Jump();
+    const FVector Direction=Basis.GetUnitAxis(EAxis::X)*(PC->IsInputKeyDown(EKeys::W)-PC->IsInputKeyDown(EKeys::S))
+        + Basis.GetUnitAxis(EAxis::Y)*(PC->IsInputKeyDown(EKeys::D)-PC->IsInputKeyDown(EKeys::A));
+    UpdateDuel(DeltaSeconds,PC,Direction);
+    ApplyPose();
+    if (Duel.Life && !Duel.Left && PC->WasInputKeyJustPressed(EKeys::SpaceBar)) Jump();
     if (PC->WasInputKeyJustReleased(EKeys::SpaceBar)) StopJumping();
     const FVector P = GetActorLocation();
     if (FMath::Max(FMath::Abs(P.X),FMath::Abs(P.Y)) > 6250 || P.Z < -1800)
@@ -106,6 +120,7 @@ void AGroveWalker::Tick(float DeltaSeconds)
 
 AGroveMode::AGroveMode()
 {
+    HUDClass = AGroveHUD::StaticClass();
     DefaultPawnClass = AGroveWalker::StaticClass();
 }
 

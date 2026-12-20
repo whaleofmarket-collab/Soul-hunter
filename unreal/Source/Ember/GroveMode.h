@@ -3,6 +3,8 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "HunterPose.h"
+#include "Duel.h"
+#include "GameFramework/HUD.h"
 #include "GroveMode.generated.h"
 
 class UStaticMeshComponent;
@@ -14,12 +16,29 @@ class EMBER_API AGroveWalker : public ACharacter
 public:
     AGroveWalker();
     virtual void Tick(float DeltaSeconds) override;
+    EmberDuel::State Duel;
     virtual void BeginPlay() override;
 private:
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMeshComponent>> Sentinel;
     HunterPose::Motion Motion;
+    double Accumulator=0;
+    FVector Anchor=FVector::ZeroVector;
+    FVector DodgeDirection=FVector::ZeroVector;
+    void UpdateDuel(float Dt, APlayerController* PC, FVector Direction);
+    void DrawSentinel();
+    void ResetDuel();
     void ApplyPose();
+};
+
+UCLASS()
+class EMBER_API AGroveHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
 };
 
 UCLASS()

@@ -1,6 +1,6 @@
 # Ember · Unreal Engine terrain prototype
 
-This is an experimental UE 5.6 C++ project alongside the browser game. The map is generated at play time. It covers a 128 m square valley with steep ridges, a dry streambed and a line of ruined arches. The hunter uses an articulated primitive rig. Combat, enemies, vaulting and checkpoints remain in the browser game.
+This is an experimental UE 5.6 C++ project alongside the browser game. The map is generated at play time. It covers a 128 m square valley with steep ridges, a dry streambed and a line of ruined arches. The hunter uses an articulated primitive rig. The browser campaign, vaulting and checkpoints remain separate from this duel.
 
 ## Windows editor setup
 
@@ -28,6 +28,22 @@ For the placement test, run `g++ -std=c++17 -Wall -Wextra -pedantic Tests/Woodla
 
 ## Milestone 21 · Procedural hunter
 
-Rerun the material importer or Verify.ps1 to add the mantle, iron and copper materials. The hunter is assembled from 22 primitive parts, with procedural poses for idle, movement and airborne transitions. This is a motion prototype. It has no imported skeletal mesh, foot contact solver for slopes or combat animations. Check the limbs and cloak from both sides in Play.
+Rerun the material importer or Verify.ps1 to add the mantle, iron and copper materials. The hunter is assembled from 22 primitive parts, with procedural poses for idle, movement and airborne transitions. This is a motion prototype. It has no imported skeletal mesh or foot contact solver for slopes. Check the limbs and cloak from both sides in Play.
 
 Run the standalone pose test with `g++ -std=c++17 Tests/Hunter.cpp -o hunter` and execute the resulting program.
+
+## Milestone 22 · Sentinel duel
+
+Run Verify.ps1, open Ember.uproject, press Play and walk up the central path to meet the floating Sentinel. The first encounter is single-player and confined to the ruins. Its six blades spread before an attack. The HUD shows the parry window. At half health or below the Sentinel strikes more frequently.
+
+| Control | Action |
+| --- | --- |
+| J or left mouse | Tap for a light strike. Chain three within 0.9 seconds between presses for a stronger finisher. |
+| K or right mouse | Heavy strike. Use after a successful parry for bonus damage. |
+| Q | Parry the next impact within 13 simulation ticks, about 217 ms. |
+| E | Dodge along the movement direction, or backstep when stationary. |
+| R | Restart after victory or defeat. |
+
+Attacks automatically turn toward the Sentinel at close range. Stone pillars block hits. Stamina regenerates after 0.7 seconds without spending. The floating enemy and weapon are procedural prototypes. Test movement, line traces, input timing and HUD placement in the editor.
+
+From this directory compile Tests/Duel.cpp with a C++17 compiler and run the executable to test combat rules without Unreal.
