@@ -465,6 +465,10 @@
   /* the nearest thing in front of him when a side is given: the rifle is painted
      in his hands, so it can only point the way he is facing */
   function nearestEnemy(x, y, maxDist, dir) {
+    if (G.targeting && G.targeting.select) {
+      var selected = G.targeting.select(S, x, y, maxDist, dir);
+      if (selected !== undefined) { return selected; }
+    }
     var best = null;
     var bd = maxDist * maxDist;
     var i;

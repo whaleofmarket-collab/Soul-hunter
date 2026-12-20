@@ -216,3 +216,7 @@ never a circle, the ground soaked dark around it, a wet shine left in the middle
 blow thrown out as drops and strings of spatter, then squashed onto the floor so it lies there
 instead of facing the camera. With **Serrated Rounds** the cut stays open: a wounded creature keeps
 dripping single drops from the wound while it bleeds out.
+
+## Rust preview
+
+Serve the project over HTTP and open [the targeting preview](./index.html?targeting=rust). See [engine notes](engine/README.md) for build and test commands.
