@@ -1,3 +1,4 @@
+import {pose} from '../bell/hunter.mjs';
 import assert from 'node:assert/strict';
 import {clear,constrain,rocks,waypoint,rim} from './terrain.mjs';
 import {create,distance,update} from './world.mjs';
@@ -34,3 +35,32 @@ for(let i=0;i<300 && wolf.state==='hunt';i++){
 assert.equal(wolf.state,'warn');
 assert.ok(clear(s,wolf));
 console.log('Stone routing, boundary and wolf line of sight passed');
+
+import {retry} from './world.mjs';
+for(const b of rocks){
+  for(let i=0;i<16;i++){
+    const yaw=i*Math.PI/8;
+    const p=Object.assign(create(),{grove:true,yaw,x:b.x-Math.sin(yaw)*(b.r+.4),z:b.z+Math.cos(yaw)*(b.r+.4)});
+    update(p,{vault:true});
+    assert.ok(p.vault);
+    for(let j=0;j<18;j++)update(p,{});
+    assert.ok(p.lift>1.9);
+    assert.ok(pose(p).limbs.every(l=>l.foot[1]>15));
+    for(let j=0;j<19;j++)update(p,{});
+    assert.equal(p.lift,0);
+    assert.ok(!p.vault && p.rest>0);
+    const landing={x:p.x,z:p.z};
+    constrain(landing);
+    assert.ok(distance(p,landing)<1e-5);
+  }
+}
+const gate=Object.assign(create(),{gate:{x:0,z:8},seals:[]});
+update(gate,{});
+const grove=retry(gate);
+assert.ok(grove.grove && grove.pack.length===2 && grove.hp===5);
+Object.assign(grove,{pack:[],seals:[],gate:{x:grove.x,z:grove.z},ward:true});
+update(grove,{});
+grove.ward=false;
+const keeper=retry(grove);
+assert.ok(keeper.ward && keeper.stage==='boss' && !keeper.grove && keeper.hp===5);
+console.log('80 vault landings and both checkpoint retries passed');

@@ -1,16 +1,17 @@
+import {ledge} from './vault.mjs';
 import {rocks,rim} from './terrain.mjs';
-import {create,update,step,look,nearest,distance,radius} from './world.mjs';
+import {retry,create,update,step,look,nearest,distance,radius} from './world.mjs';
 import {renderer} from './render.mjs';
 
 const $=q=>document.querySelector(q);
-let s=create(),active=false,attack=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
+let s=create(),active=false,vault=false,attack=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
 const keys=new Set(),canvas=$('#scene'),map=$('#map').getContext('2d');
 const held=key=>Number(keys.has(key));
 let draw;
 function menu(title,description,button){
   active=false;
   keys.clear();
-  attack=reflect=dodge=false;drag=null;
+  vault=attack=reflect=dodge=false;drag=null;
   $('aside').hidden=false;
   $('h1').textContent=title;
   $('#info').textContent=description;
@@ -25,7 +26,8 @@ function failure(){
 }
 function play(){
   if(!draw){location.reload();return;}
-  if(s.stage==='lost'||s.stage==='won')s=create();
+  if(s.stage==='lost')s=retry(s);
+  else if(s.stage==='won')s=create();
   active=true;clock=0;last=performance.now();
   $('aside').hidden=true;
 }
@@ -42,6 +44,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
   keys.add(e.code);
+  if(e.code==='KeyE')vault=true;
   if(e.code==='KeyJ')attack=true;
   if(e.code==='Space')reflect=true;
   if(e.code.startsWith('Shift'))dodge=true;
@@ -78,6 +81,7 @@ function hud(){
     text=(s.grove?'Grove · '+s.pack.length+' left · ':'Ash Wolf ')+target.hp+'/3 · '+cue;
   }else if(s.boss.open && !s.bolts.some(v=>!v.returned) && !s.pulses.length)text='Keeper exposed · J up close';
   if(s.grove && !s.pack.includes(target) && !s.seals.includes(target) && target!==s.gate)text='Follow white waypoint · F';
+  if(ledge(s))text='E · Vault stone';
   $('#tip').textContent=text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
     '    /    Shift · '+(s.rest?s.rest.toFixed(1):'Dash');
@@ -116,12 +120,12 @@ function frame(now){
     while(clock>=step){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,
         (held('ArrowDown')-held('ArrowUp'))*step*1.35);
-      update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack});
-      attack=reflect=dodge=false;
+      update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack,vault});
+      vault=attack=reflect=dodge=false;
       clock-=step;
       if(s.stage==='lost'||s.stage==='won'){
         const won=s.stage==='won';
-        menu(won?'Curse broken':'The court falls silent',won?'The three seals are free. The Keeper has fallen.':'Strike wolves with J. Reflect orbs with Space. Dash out of red circles with Shift.','Hunt again');
+        menu(won?'Curse broken':'The court falls silent',won?'The three seals are free. The Keeper has fallen.':'Strike wolves with J. Reflect orbs with Space. Dash out of red circles with Shift.',!won && s.checkpoint?(s.checkpoint.grove?'Retry Ember Grove':'Retry Keeper'):'Hunt again');
         break;
       }
     }

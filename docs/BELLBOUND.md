@@ -295,3 +295,9 @@ Chromium automation cleared the full route without the shrine. The hunt simulati
 ## Milestone 17 · Grove navigation
 
 The grove now uses a seven-sided perimeter and five collision stones. Terrain geometry drives the minimap, player bounds and wolf navigation. A cached visibility graph supplies A* detours for pursuit and F targeting. Strikes and wolf attacks require clear sight. Run node hunt/terrain.test.mjs alongside hunt/test.mjs and the bell tests. The grove floor remains level.
+
+## Milestone 18 · Vaulting and checkpoints
+
+Face a nearby grove stone and tap E when prompted. The hunter tucks into a 620 ms arc with camera lift. Vaults share the dash cooldown. A gate records the area and shield state in memory. Defeat offers a full-health retry from that area's entrance. Refreshing or starting again after victory resets progress.
+
+The seven hunt and bell test scripts passed, including 80 vault landings and both checkpoint types. Chromium automation tested E from a seeded stone approach, then completed the route with a forced low-health defeat and a successful Keeper retry.

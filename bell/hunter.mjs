@@ -9,14 +9,15 @@ function joint(a,b,len,bend){
 }
 
 export function pose(s){
-  const run=s.moving?1:0;
+  const tuck=(s.lift??0)/1.95;
+  const run=s.moving?1-tuck:0;
   const phase=s.t*18;
   const guard=Math.min(1,s.guard*12);
   const release=s.echo ? s.echo.time/.38 : 0;
   const hurt=Math.max(0,s.hurt-1.08)*4;
   const hip=45-3*run*Math.abs(Math.sin(phase))-5*guard;
   const cut=s.swing?Math.sin(Math.PI*s.swing/.55):0;
-  const lean=8*cut+run*5+guard*3-8*hurt;
+  const lean=10*tuck+8*cut+run*5+guard*3-8*hurt;
   const shoulder=[lean,hip+28+Math.sin(s.t*3)*.65];
   const grip=[lean+11-6*release,shoulder[1]-13+9*guard+4*release];
   const pitch=cut*((s.swing??0)*4-1.42)-.20+guard*.48+release*.38+.04*run*Math.sin(phase);
@@ -24,7 +25,7 @@ export function pose(s){
     grip[1]+along*Math.sin(pitch)+up*Math.cos(pitch)];
   const limbs=[-1,1].map(side=>{
     const foot=[side*(run?16*Math.cos(phase):10+4*guard),
-      5+run*13*Math.max(0,-side*Math.sin(phase))];
+      5+tuck*(16+5*side)+run*13*Math.max(0,-side*Math.sin(phase))];
     const hand=weapon(side<0?0:17,-2);
     return {side,foot,knee:joint([0,hip],foot,22,1),hand,
       elbow:joint(shoulder,hand,17,-1)};

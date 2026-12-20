@@ -198,7 +198,7 @@ export function renderer(canvas,onReady){
   function figure(s,role,x,z,heading,scale){
     const n=buildBones(s,bones,role);
     const sin=Math.sin(heading),cos=Math.cos(heading);
-    const at=i=>[x+scale*(bones[i]*sin+bones[i+2]*cos),scale*bones[i+1],
+    const at=i=>[x+scale*(bones[i]*sin+bones[i+2]*cos),scale*bones[i+1]+(role==='hunter'?s.lift:0),
       z+scale*(-bones[i]*cos+bones[i+2]*sin)];
     for(let i=0;i<n*12;i+=12){
       segment(at(i),at(i+4),bones[i+3]*scale,bones[i+7]*scale,bones.subarray(i+8,i+11),bones[i+11]);

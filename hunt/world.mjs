@@ -1,3 +1,4 @@
+import {beginVault,advanceVault} from './vault.mjs';
 import {clear,constrain,waypoint} from './terrain.mjs';
 export const step=1/60;
 export const radius=12;
@@ -5,7 +6,7 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
     stage:'seals',t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
-    pack:[],grove:false,gate:null,shrine:null,ward:false,swing:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
+    checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,swing:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
     boss:{x:0,z:-5,hp:4,open:0,max:4,action:0,timer:1.75},
@@ -17,14 +18,14 @@ export function camera(s){
   const f=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
   const r=[Math.cos(yaw),0,Math.sin(yaw)];
   const u=[Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];
-  return {f,r,u,eye:[s.x+r[0]*.85-f[0]*4.4,1.64-f[1]*4.4,s.z+r[2]*.85-f[2]*4.4]};
+  return {f,r,u,eye:[s.x+r[0]*.85-f[0]*4.4,1.64+s.lift*.46-f[1]*4.4,s.z+r[2]*.85-f[2]*4.4]};
 }
 export function look(s,dx,dy){
   s.yaw+=dx;
   s.pitch=Math.max(-.08,Math.min(.94,s.pitch+dy));
 }
 function hurt(s){
-  if(s.hurt || s.dash)return;
+  if(s.hurt || s.dash || s.lift>.7)return;
   if(s.ward)s.ward=false;
   else s.hp--;
   s.hurt=1.3;
@@ -53,10 +54,22 @@ function crossGate(s){
     s.seals=[{x:-13,z:-4},{x:14,z:-4}];
     s.shrine={x:-12,z:7};
   }else s.stage='boss';
+  s.checkpoint={grove:s.grove,ward:s.ward};
+}
+export function retry(s){
+  const next=create();
+  if(s.checkpoint){
+    next.grove=!s.checkpoint.grove;
+    next.ward=s.checkpoint.ward;
+    next.seals=[];
+    crossGate(next);
+  }
+  return next;
 }
 function wolfTurn(s,w){
   w.time=Math.max(0,w.time-step);
   if(w.state==='hunt'){
+    if(s.vault)return;
     const goal=s.grove?waypoint(w,s):s;
     w.heading=Math.atan2(goal.x-w.x,w.z-goal.z);
     const d=distance(w,s);
@@ -114,6 +127,15 @@ export function update(s,input){
   s.t+=step;
   for(const k of ['guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
   if(s.echo && (s.echo.time-=step)<=0)s.echo=null;
+  if(input.vault)beginVault(s);
+  if(s.vault){
+    advanceVault(s,step);
+    for(const w of s.pack){
+      wolfTurn(s,w);
+      constrain(w);
+    }
+    return;
+  }
   const forward=input.forward||0,side=input.side||0;
   const length=Math.hypot(forward,side);
   const a=s.yaw+Math.atan2(side,forward);
