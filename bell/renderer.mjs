@@ -55,6 +55,48 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
     c.restore();
     text(label+'   '+n,x,172,17,color);
   }
+  function memoryFx(s){
+    // Marks orbit the hunter until consumed. Different shapes remain readable
+    // when the two powers are stacked.
+    const frost='#a9dcff';
+    for(const dir of [-1,1]){
+      if(dir<0 ? !s.wing : !s.fang)continue;
+      c.save();
+      const color=dir<0?frost:gold;
+      c.translate(s.x+dir*31,291+5*Math.sin(5*s.t+dir));
+      glow(0,0,23,color);
+      c.fillStyle=color;
+      c.rotate(dir*.45);
+      if(dir<0){
+        for(let i=0;i<3;i++){
+          c.fillRect(-6+i*5,-9+i*3,3,14-i*2);
+        }
+      }else{
+        c.beginPath();c.moveTo(-5,-7);c.lineTo(6,-7);
+        c.lineTo(0,10);c.fill();
+      }
+      c.restore();
+    }
+    if(!s.echo)return;
+    const {name,from,to,time}=s.echo;
+    const progress=1-time/.38;
+    const color=name==='Wing'?frost:gold;
+    c.save();
+    c.globalCompositeOperation='lighter';
+    c.globalAlpha=1-progress;
+    for(let i=0;i<3;i++){
+      const bend=(i-1)*Math.sin(progress*Math.PI)*70;
+      c.strokeStyle=color;
+      c.lineWidth=i===1?4:1.5;
+      c.beginPath();c.moveTo(from,334);
+      c.quadraticCurveTo((from+to)/2,334+bend,to,334);
+      c.stroke();
+    }
+    ring(to,334,15+progress*68,color);
+    if(name==='Fusion')ring(to,334,10+progress*95,frost);
+    c.restore();
+  }
+
   function judgment(s){
     const beam=s.beam, b=s.boss;
     if(beam){
@@ -174,6 +216,7 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
         const active=x===s.caster;
         c.globalAlpha=active?1:.4;
         figure(s,l.caster,x,263+Math.sin(s.t*5+x)*9,74,x===120?1:-1,true);
+        if(active && s.flank) text('FLANK',x,170,15,red);
         if(active) glow(x,334,Math.max(0,65-s.nextBolt*40),red);
         c.globalAlpha=1;
       }
@@ -199,9 +242,10 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
     if(s.hurt>0)c.globalAlpha=.65+.3*Math.cos(s.t*32);
     figure(s,'hunter',s.x,390,104,s.face,s.moving,s.guard?-.12:0);
     c.globalAlpha=1;
+    memoryFx(s);
     if(s.guard) ring(s.x,336,62,mint);
     for(const v of s.bolts){
-      const color=v.returned?mint:red;
+      const color=v.fused?gold:v.returned?mint:red;
       const y=v.returned && s.stage==='ritual'?222+Math.min(112,Math.abs(v.target-v.x)):334;
       glow(v.x,y,55,color);
       c.fillStyle=color;c.beginPath();c.arc(v.x,y,11,0,Math.PI*2);c.fill();

@@ -11,6 +11,7 @@ export function start(level = 0, hp = 5) {
   return {
     level, hp, t:0, stage:'ritual', x:480, face:1, guard:0, cooldown:0, hurt:0,
     bolts:[], pulses:[], hits:0, oath:null, nextBolt:1.6,
+    wing:false, fang:false, echo:null, flank:false,
     beast:{x:85, state:'hunt', time:2.6, dir:1}, caster:840,
     boss:{x:800, hp:4+level, max:4+level, timer:2, action:0},
     pillars:level ? [315,645] : [], beam:null, debris:null,
@@ -55,7 +56,7 @@ function hunt(s, dt) {
       if (s.guard>0) {
         b.state='stun';
         b.time=3;
-        tell(s,'Beast stunned');
+        catchBeast(s);
       } else damage(s);
     }
     if (b.time<=0) { b.state='stun'; b.time=1.1; }
@@ -145,7 +146,7 @@ function reflectHit(s, bolt) {
     }
   } else {
     const before=s.boss.hp;
-    s.boss.hp=Math.max(0,s.boss.hp-(s.oath==='Wrath' ? 2 : 1));
+    s.boss.hp=Math.max(0,s.boss.hp-(s.oath==='Wrath' ? 2 : 1)-(bolt.fused ? 1 : 0));
     s.flash=0.28;
     if (s.level && before>3 && s.boss.hp<=3) {
       s.boss.action=0;
@@ -164,10 +165,62 @@ export function wind(s) {
   return s.level && !s.guard ? Math.sin(s.t*1.35)*54 : 0;
 }
 
-export function tick(s, move, parry, combat=null) {
+function catchBeast(s) {
+  s.fang=true;
+  tell(s,s.wing ? 'Fusion ready' : 'Fang acquired');
+}
+
+export function memoryName(s) {
+  if (s.wing && s.fang) return 'Fusion';
+  return s.wing ? 'Wing' : s.fang ? 'Fang' : 'Memory';
+}
+
+function returnTarget(s) {
+  return s.stage==='boss' ? s.boss.x : (s.x<480 ? 220 : 740);
+}
+
+function release(s,move) {
+  const name=memoryName(s);
+  if (!s.wing && !s.fang) return;
+  const from=s.x;
+  if (s.wing) {
+    // Capture only the closest live shot. A failed cast keeps both memories.
+    let shot=null;
+    for (const bolt of s.bolts) {
+      if (!bolt.returned && (!shot || Math.abs(bolt.x-s.x)<Math.abs(shot.x-s.x))) shot=bolt;
+    }
+    if (!shot) { tell(s,'Wait for an incoming orb'); return; }
+    shot.target=returnTarget(s);
+    shot.returned=true;
+    shot.fused=s.fang;
+    shot.vx=sign(shot.target-shot.x)*660;
+    s.echo={name,from,to:shot.x,time:0.38};
+    if (s.stage==='ritual') {
+      // The surviving sentry covers the side opposite the beast. Allow a full tell.
+      s.caster=s.beast.x<s.x ? 840 : 120;
+      s.nextBolt=Math.max(1.1,s.nextBolt);
+      s.flank=true;
+      if (s.fang) {
+        s.beast.state='stun';
+        s.beast.time=3;
+      }
+    }
+  } else {
+    const dest=clamp(s.x+(move || s.face)*205);
+    if (Math.abs(dest-s.x)<10) { tell(s,'Turn away from the wall'); return; }
+    s.x=dest;
+    s.echo={name,from,to:dest,time:0.38};
+  }
+  s.wing=false;
+  s.fang=false;
+  tell(s,name+' released');
+}
+
+export function tick(s, move, parry, combat=null, useMemory=false) {
   if (!['ritual','boss'].includes(s.stage)) return;
   const dt=step;
   s.t+=dt;
+  if (s.echo && (s.echo.time-=dt)<=0) s.echo=null;
   if (s.debris && (s.debris.time-=dt)<=0) s.debris=null;
   for (const k of ['guard','cooldown','hurt','notice','flash']) s[k]=Math.max(0,s[k]-dt);
   if (parry && !s.cooldown) {
@@ -177,17 +230,19 @@ export function tick(s, move, parry, combat=null) {
   s.moving=!!move;
   if (move) s.face=sign(move);
   else if (s.stage==='boss') s.face=sign(s.boss.x-s.x);
+  if (useMemory) release(s,move);
   s.x=clamp(s.x+(move*260+wind(s))*dt);
   if (s.stage==='ritual') {
     if (combat) {
       const event=combat.hunt(s);
       if (event==='damage') damage(s);
-      if (event==='stun') tell(s,'Beast stunned');
+      if (event==='stun') catchBeast(s);
     } else hunt(s,dt);
     if (s.stage==='lost') return;
     s.nextBolt-=dt;
     if (s.nextBolt<=0) {
       cast(s,s.caster,270+35*s.level);
+      s.flank=false;
       s.caster=s.caster===840 ? 120 : 840;
       s.nextBolt=2.65-0.25*s.level;
     }
@@ -200,15 +255,17 @@ export function tick(s, move, parry, combat=null) {
   if (s.stage==='lost') return;
   for (let i=s.bolts.length-1;i>=0;i--) {
     const bolt=s.bolts[i];
-    const target=bolt.returned ? bolt.target :
-      (s.stage==='boss' ? s.boss.x : (s.x<480 ? 220 : 740));
+    const target=bolt.returned ? bolt.target : returnTarget(s);
     const event=combat ? combat.bolt(s,bolt,target) : advanceBolt(s,bolt,target);
     if (event==='none') continue;
     if (event==='reflect') {
       bolt.returned=true;
       bolt.target=target;
       s.cooldown=0;
-      tell(s,'Reversal');
+      if (s.stage==='ritual' && !s.wing) {
+        s.wing=true;
+        tell(s,s.fang ? 'Fusion ready' : 'Wing acquired');
+      } else tell(s,'Reversal');
       continue;
     }
     s.bolts.splice(i,1);

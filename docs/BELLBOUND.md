@@ -118,3 +118,29 @@ Chromium checks covered both 12-pose sheets, a missing WebGL2 context,
 forced context loss and touch pause/resume. Hardware GPU, mobile thermal
 and battery performance remain unmeasured. Next compare the preview with
 the one-surface renderer on physical devices before changing the default.
+
+## Milestone 8 — Soul Memory
+
+Reflect a sentry orb during the ritual to gain Wing. Guard a predator leap
+to gain Fang. Blue feathers and a gold fang mark stored powers. The Q button
+shows the current power and doubles as the touch control. One charge of each
+can be carried into the boss fight. A new act or retry clears both charges.
+
+- Wing remotely reflects the nearest incoming shot toward the current bell
+  or boss. A missing target preserves the charge.
+- Fang dashes 205 world units along movement or facing, limited by the arena.
+  It grants no invulnerability. A blocked dash keeps the charge.
+- Holding both converts the next release into Fusion. It returns an orb
+  and stuns the ritual beast for three seconds or adds one damage to the
+  boss counter after the oath bonus. Both memories are consumed together.
+- Spending a remote return in the ritual makes a sentry line up a flanking
+  shot opposite the predator. The FLANK warning lasts at least a second
+  unless the ritual ends first. Ordinary close reflections still work.
+
+The shared JS encounter layer manages power storage, activation and enemy
+response. Both combat backends resolve the subsequent projectile and beast
+steps. Run node bell/test.mjs to verify both oaths, collision parity, power
+acquisition and consumption, failed casts, flanking and Judgment entry.
+Browser checks earned Fusion by playing the opening ritual, then spent it
+against the Bell Keeper using touch with Rust and Q with JS. Next evaluate
+whether players notice the choice to spend early or save for the boss.

@@ -6,10 +6,10 @@ const bytes=readFileSync(new URL('../engine/soul_core.wasm',import.meta.url));
 const {instance}=await WebAssembly.instantiate(bytes);
 const rust=rustCombat(instance.exports);
 let comparisons=0;
-function compare(s,move,parry){
+function compare(s,move,parry,useMemory=false){
   const copy=structuredClone(s);
-  tick(s,move,parry);
-  tick(copy,move,parry,rust);
+  tick(s,move,parry,null,useMemory);
+  tick(copy,move,parry,rust,useMemory);
   assert.deepEqual(copy,s);
   comparisons++;
 }
@@ -107,4 +107,70 @@ for(let i=0;i<10000;i++){
   }
   compare(s,(i%3)-1,rand()<.5);
 }
+
+function incoming(x=750){return {x,vx:-270,returned:false};}
+function earnFang(s){
+  Object.assign(s.beast,{x:s.x-20,state:'leap',time:.25,dir:1});
+  compare(s,0,true);
+  assert.ok(s.fang);
+  assert.equal(s.beast.state,'stun');
+}
+const dash=start();
+earnFang(dash);
+const origin=dash.x;
+compare(dash,-1,false,true);
+assert.equal(dash.x,origin-205-260/60);
+assert.equal(dash.fang,false);
+assert.equal(dash.echo.name,'Fang');
+dash.x=38;
+dash.fang=true;
+compare(dash,-1,false,true);
+assert.ok(dash.fang);
+
+const wing=start();
+wing.bolts.push(incoming(510));
+compare(wing,0,true);
+assert.ok(wing.wing);
+compare(wing,0,false,true);
+assert.ok(wing.wing); // A returning bolt isn't a valid target.
+wing.bolts.push(incoming(900),incoming(670));
+compare(wing,0,false,true);
+assert.equal(wing.bolts[2].returned,true);
+assert.equal(wing.bolts[1].returned,false);
+assert.equal(wing.wing,false);
+assert.equal(wing.caster,840);
+assert.ok(wing.flank);
+assert.ok(wing.nextBolt>1);
+
+for(const oath of ['Mercy','Wrath']){
+  const fusion=start(1);
+  earnFang(fusion);
+  fusion.bolts.push(incoming(500));
+  compare(fusion,0,false);
+  assert.ok(fusion.fang && fusion.wing);
+  fusion.stage='boss';
+  fusion.oath=oath;
+  fusion.bolts=[incoming()];
+  compare(fusion,0,false,true);
+  assert.ok(fusion.bolts[0].fused);
+  assert.ok(!fusion.fang && !fusion.wing);
+  for(let i=0;i<10;i++)compare(fusion,0,false);
+  assert.equal(fusion.boss.hp,oath==='Mercy'?3:2);
+  assert.ok(fusion.beam);
+}
+
+const ritual=start();
+ritual.wing=ritual.fang=true;
+ritual.beast.x=700;
+ritual.nextBolt=.01;
+ritual.bolts.push(incoming(640));
+compare(ritual,0,false,true);
+assert.equal(ritual.beast.state,'stun');
+assert.equal(ritual.caster,120);
+assert.ok(ritual.nextBolt>1);
+assert.ok(ritual.bolts[0].fused);
+for(let i=0;i<70;i++)compare(ritual,0,false);
+assert.equal(ritual.hits,1);
+assert.equal(ritual.flank,false);
+assert.ok(!ritual.wing && !ritual.fang);
 console.log(comparisons,'matching JS and Rust steps');
