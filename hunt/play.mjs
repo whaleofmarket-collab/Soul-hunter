@@ -1,3 +1,4 @@
+import {oracleCue} from './oracle.mjs';
 import {gear,decode,buy,equip} from './forge.mjs';
 import {ledge} from './vault.mjs';
 import {rocks,rim} from './terrain.mjs';
@@ -136,9 +137,13 @@ function hud(){
     text=(s.grove?'Grove · '+s.pack.length+' left · ':'Ash Wolf ')+target.hp+'/3 · '+cue;
   }else if(s.boss.open && !s.bolts.some(v=>!v.returned) && !s.pulses.length)text='Keeper exposed · J up close';
   if(s.grove && !s.pack.includes(target) && !s.seals.includes(target) && target!==s.gate)text='Follow white waypoint · F';
+  if(foe?.kind==='oracle'){
+    const action=distance(s,foe)<s.reach?'J · Strike':foe.state==='stun'?'Stunned · Close in':'F · Face';
+    text='Thorn Oracle '+foe.hp+'/4 · '+action;
+  }
   if(s.chain>0 && !s.swing && target===s.chainTarget)text='J · Ember return +1 damage';
   if(ledge(s))text='E · Vault stone';
-  $('#tip').textContent=text;
+  $('#tip').textContent=oracleCue(s)||text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
     '    /    Shift · '+(s.rest?s.rest.toFixed(1):'Dash');
   map.clearRect(0,0,252,252);
@@ -161,7 +166,7 @@ function hud(){
   if(!s.grove)dot(s.boss.x,s.boss.z,10,'#ff7461');
   if(s.gate)dot(s.gate.x,s.gate.z,12,'#66ffeb');
   if(s.shrine)dot(s.shrine.x,s.shrine.z,11,'#cc82ff');
-  for(const w of s.pack)dot(w.x,w.z,10,'#ff4324');
+  for(const w of s.pack)dot(w.x,w.z,10,w.kind==='oracle'?'#d78aff':'#ff4324');
   for(const v of s.seals)dot(v.x,v.z,9,'#ffdb75');
   for(const v of s.bolts)dot(v.x,v.z,5,v.returned?'#80ffcc':'#ff6957');
   map.translate(s.x*unit,s.z*unit);map.rotate(s.yaw);

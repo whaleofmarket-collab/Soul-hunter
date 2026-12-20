@@ -369,3 +369,9 @@ Chromium software rendering passed wolf combat, Forge purchase and reload on Web
 The web hunt now shares a procedural articulated Warden across all three renderers. The pleated mantle follows shoulder rotation and movement. Blade and trail use one path. Tap J again when the Ember return prompt appears after a wolf hit. Starting the return within 0.71 seconds of impact adds one damage against that wolf. The Keeper still requires an opening. This is a procedural rig, with no imported skeletal character or physical cloth simulation.
 
 Run node hunt/warden.test.mjs for timing, retargeting and pose checks. Chromium software WebGPU, Babylon WebGL2 and Lite each reached the four-soul wolf reward. Next work is enemy attack variety and silhouette.
+
+## Milestone 34 · Thorn Oracle
+
+Ember Grove pairs a four-health floating Oracle with a leaping wolf. The violet minimap marker identifies the Oracle. Its 1.15-second hex locks a 1.9 m circle at the hunter’s position. Step out, interrupt with J, or reflect with Space at impact to stun it for 2.4 seconds and reset guard cooldown. The warning takes priority even when the wolf is closer. A successful hex deals one damage before ward and invulnerability checks.
+
+Run node hunt/oracle.test.mjs for spell outcomes and node hunt/test.mjs for the full grove route. A seeded two-enemy Chromium encounter displayed the warning and delivered damage on software WebGPU, Babylon WebGL2 and Lite.

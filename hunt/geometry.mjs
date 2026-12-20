@@ -1,3 +1,4 @@
+import {oracleModel} from './oracle.mjs';
 import {warden} from './warden.mjs';
 import {rim,rocks} from './terrain.mjs';
 import {buildBones} from '../bell/hunter.mjs';
@@ -118,6 +119,10 @@ export function geometry(){
       ring(x,1.5,z,.77,s.t,violet);
     }
     for(const w of s.pack){
+      if(w.kind==='oracle'){
+        oracleModel(s,w,segment,orb);
+        continue;
+      }
       figure({...s,beast:w},'predator',w.x,w.z,w.heading,.023);
       if(w.state==='warn'||w.state==='leap'){
         const mark=i=>[w.tx+1.35*Math.cos(i*Math.PI/16),.06,w.tz+1.35*Math.sin(i*Math.PI/16)];

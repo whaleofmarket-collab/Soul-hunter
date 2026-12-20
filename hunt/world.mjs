@@ -1,3 +1,4 @@
+import {castTime,marked} from './oracle.mjs';
 import {closest} from './targets.mjs';
 import {beginVault,advanceVault} from './vault.mjs';
 import {clear,constrain,waypoint} from './terrain.mjs';
@@ -51,7 +52,7 @@ function crossGate(s){
   s.grove=!s.grove;
   Object.assign(s,{x:0,z:7,yaw:0,heading:0,pitch:.26,dash:0,swing:0,gate:null,shrine:null});
   if(s.grove){
-    s.pack=[wolf(-3,1),wolf(5,-3,1.35)];
+    s.pack=[wolf(-3,1),{...wolf(5,-3,1.35),kind:'oracle',hp:4,max:4}];
     s.seals=[{x:-13,z:-4},{x:14,z:-4}];
     s.shrine={x:-12,z:7};
   }else s.stage='boss';
@@ -67,20 +68,29 @@ export function retry(s){
   }
   return next;
 }
-function wolfTurn(s,w){
+function enemyTurn(s,w){
   w.time=Math.max(0,w.time-step);
   if(w.state==='hunt'){
     if(s.vault)return;
     const goal=s.grove?waypoint(w,s):s;
     w.heading=Math.atan2(goal.x-w.x,w.z-goal.z);
     const d=distance(w,s);
-    if(d>3.7 || goal!==s){
+    if(d>(w.kind==='oracle'?9:3.7) || goal!==s){
       w.x+=Math.sin(w.heading)*step*3.4;
       w.z-=Math.cos(w.heading)*step*3.4;
     }else{
-      w.state='warn';w.time=.85;
+      if(w.kind==='oracle'){w.state='cast';w.time=castTime;}
+      else {w.state='warn';w.time=.85;}
       w.tx=s.x;w.tz=s.z;
     }
+  }else if(w.state==='cast'){
+    if(w.time)return;
+    const hit=marked(s,w) && clear(w,s);
+    w.state='recover';w.time=1.45;
+    if(hit && s.guard){
+      w.state='stun';w.time=2.4;
+      s.cooldown=0;s.echo={time:.38};
+    }else if(hit)hurt(s);
   }else if(w.state==='leap'){
     const k=Math.min(1,step/(w.time+step));
     w.x+=(w.tx-.84*Math.sin(w.heading)-w.x)*k;
@@ -141,7 +151,7 @@ export function update(s,input){
   if(s.vault){
     advanceVault(s,step);
     for(const w of s.pack){
-      wolfTurn(s,w);
+      enemyTurn(s,w);
       constrain(w);
     }
     return;
@@ -180,7 +190,7 @@ export function update(s,input){
   }
   if(s.pack.length){
     for(const w of s.pack){
-      wolfTurn(s,w);
+      enemyTurn(s,w);
       if(s.grove)constrain(w);
     }
     return;
