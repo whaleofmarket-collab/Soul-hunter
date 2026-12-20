@@ -58,3 +58,42 @@ whenever the Rust source changes. The ABI assumes a fixed 60 Hz simulation.
 Next measure full-frame cost and JS/Wasm call overhead on matched replays
 before deciding whether to batch projectile updates. No FPS improvement
 has been established for this port.
+
+## Milestone 6 — matched gameplay profiler
+
+Open [bell-profile.html](../bell-profile.html) over HTTP and leave it visible.
+The benchmark plays the Mercy route through both acts, starting each at full
+health. It runs both combat backends against both rendering paths in opposite
+orders for each act. Each replay uses recorded inputs and must finish in the
+same state as the reference. Assets are preloaded. The profiler skips menus,
+audio and manual input. It measures steady play, excluding first-load costs.
+
+- simUs measures average simulation time in microseconds per fixed tick.
+- drawMs measures average CPU time issuing Canvas commands per frame.
+- p95Ms measures the 95th percentile between animation frame callbacks.
+- over25ms counts intervals longer than 25 ms.
+
+CPU timings include browser timer noise. Deferred GPU work can affect frame
+intervals without appearing in drawMs. Use multiple runs on target devices
+before choosing settings. The optional ?quick=1 mode advances six ticks per
+frame and is only a smoke test.
+
+The renderer takes a canvas and reads simulation state through draw(state).
+The optional landscape cache composites the background, shade and floor into
+one 960 × 540 surface, about 2 MiB of RGBA pixels before browser overhead.
+The same surface is repainted when the act changes. Characters, particles,
+warnings and HUD remain dynamic. Combat and input own no rendering resources.
+
+One headless Chromium run in the development container on 2026-12-20
+produced 3,199 frames per configuration with matching final states.
+
+| Combat and landscape | Simulation µs/tick | Draw ms/frame | p95 interval ms | Intervals over 25 ms |
+| --- | ---: | ---: | ---: | ---: |
+| JS direct | 13.32 | 0.311 | 16.8 | 18 |
+| Rust direct | 19.63 | 0.336 | 16.8 | 11 |
+| Rust cached | 20.23 | 0.260 | 16.7 | 4 |
+| JS cached | 18.94 | 0.323 | 16.8 | 9 |
+
+The game uses the cache by default. Both cached cases had fewer long
+intervals in this run. The JS draw mean increased slightly. There is no
+demonstrated Rust speedup for this workload or hardware power measurement.
