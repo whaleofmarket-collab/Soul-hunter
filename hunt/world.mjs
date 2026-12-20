@@ -1,3 +1,4 @@
+import {fracture,burning} from './fracture.mjs';
 import {castTime,marked} from './oracle.mjs';
 import {closest} from './targets.mjs';
 import {beginVault,advanceVault} from './vault.mjs';
@@ -12,7 +13,7 @@ export function create(){
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
     boss:{x:0,z:-5,hp:4,open:0,max:4,action:0,timer:1.75},
-    bolts:[],pulses:[]
+    bolts:[],pulses:[],rift:null
   };
 }
 export function camera(s){
@@ -134,13 +135,25 @@ function strike(s,input){
     }
   }else if(s.boss.open){
     s.boss.open=0;
-    if(!--s.boss.hp)victory(s);
+    damageKeeper(s);
   }else return;
   s.echo={time:.38};
 }
+function damageKeeper(s){
+  const b=s.boss;
+  b.hp--;
+  if(!b.hp){victory(s);return;}
+  if(b.hp<=2){
+    // Give each phase a clean opening without old projectiles or pulses.
+    s.bolts=[];s.pulses=[];
+    b.timer=2.15;
+    b.action=b.hp===2?1:0;
+    fracture(s);
+  }
+}
 function victory(s){
   s.earned+=12;
-  s.stage='won';s.bolts=[];s.pulses=[];
+  s.stage='won';s.rift=null;s.bolts=[];s.pulses=[];
 }
 export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
@@ -207,11 +220,18 @@ export function update(s,input){
     }
     return;
   }
+  if(s.rift){
+    s.rift.time-=step;
+    if(s.rift.time<=0)s.rift=null;
+    else if(burning(s))hurt(s);
+    if(!s.hp)return;
+  }
   b.timer-=step;
   if(b.timer<=0){
     b.action++;
     b.timer=b.hp<=2?1.85:2.55;
-    if(b.hp<=2 && b.action%2===0)s.pulses.push({x:s.x,z:s.z,time:1.1});
+    if(b.hp<=2 && b.action%4===0){fracture(s);b.timer=2.15;}
+    else if(b.hp<=2 && b.action%2===0)s.pulses.push({x:s.x,z:s.z,time:1.1});
     else{
       const speed=(b.hp<=2?8:6.5)/distance(s,b);
       s.bolts.push({x:b.x,z:b.z,vx:(s.x-b.x)*speed,vz:(s.z-b.z)*speed,returned:false});
@@ -231,7 +251,8 @@ export function update(s,input){
         s.bolts.splice(i,1);
         s.flash=.28;
         b.open=1.65;
-        if(--b.hp===0){victory(s);return;}
+        damageKeeper(s);
+        return;
       }
     }else if(distance(s,v)<(s.guard?1.4:.54)){
       if(s.guard){

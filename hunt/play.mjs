@@ -1,3 +1,4 @@
+import {keeperCue} from './fracture.mjs';
 import {oracleCue} from './oracle.mjs';
 import {gear,decode,buy,equip} from './forge.mjs';
 import {ledge} from './vault.mjs';
@@ -128,7 +129,7 @@ function hud(){
   $('#enemy').hidden=!foe;
   if(foe){$('#enemy').max=foe.max||3;$('#enemy').value=foe.hp;}
   let text=s.stage==='seals'?(s.grove?'Ember Grove':'Sunken Court')+' · Seals '+((s.grove?3:1)-s.seals.length)+'/3  ·  '+Math.ceil(distance(s,target))+' m':
-    'Bell Keeper  '+s.boss.hp+'/4  ·  Reflect its fire';
+    (s.boss.hp>2?'Bell Keeper I · ':s.boss.hp===2?'Riven court II · ':'Final toll III · ')+s.boss.hp+'/4  ·  Reflect its fire';
   if(s.pulses.some(p=>distance(p,s)<2.6))text='Leave the red circle!';
   else if(s.bolts.some(b=>!b.returned && distance(s,b)<2.8))text='Reflect now · Space';
   if(s.gate)text=s.grove?'Return to Keeper · F'+(s.shrine?' / Violet shrine grants shield':''):'Enter Ember Grove · F';
@@ -143,7 +144,7 @@ function hud(){
   }
   if(s.chain>0 && !s.swing && target===s.chainTarget)text='J · Ember return +1 damage';
   if(ledge(s))text='E · Vault stone';
-  $('#tip').textContent=oracleCue(s)||text;
+  $('#tip').textContent=keeperCue(s)||oracleCue(s)||text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
     '    /    Shift · '+(s.rest?s.rest.toFixed(1):'Dash');
   map.clearRect(0,0,252,252);

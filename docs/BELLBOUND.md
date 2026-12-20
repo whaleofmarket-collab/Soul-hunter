@@ -375,3 +375,9 @@ Run node hunt/warden.test.mjs for timing, retargeting and pose checks. Chromium 
 Ember Grove pairs a four-health floating Oracle with a leaping wolf. The violet minimap marker identifies the Oracle. Its 1.15-second hex locks a 1.9 m circle at the hunter’s position. Step out, interrupt with J, or reflect with Space at impact to stun it for 2.4 seconds and reset guard cooldown. The warning takes priority even when the wolf is closer. A successful hex deals one damage before ward and invulnerability checks.
 
 Run node hunt/oracle.test.mjs for spell outcomes and node hunt/test.mjs for the full grove route. A seeded two-enemy Chromium encounter displayed the warning and delivered damage on software WebGPU, Babylon WebGL2 and Lite.
+
+## Milestone 35 · The Keeper’s final toll
+
+The four-health Keeper opens with reflectable bolts. At two health it fractures a strip through the hunter. At one health it marks two perpendicular strips. Both melee and reflected hits trigger the transitions. Gold lines mark the boundaries for 1.25 seconds before a 0.65-second burn. Leave every marked strip. The attack returns every fourth action alongside the existing pulse and bolt rotation. Crown shards and HUD cues distinguish the later phases.
+
+Run node hunt/fracture.test.mjs for timing, recurrence, cleanup and rewards. The complete hunt/test.mjs route now uses lateral and diagonal escapes to win at full health. Software Chromium checks used a seeded final-phase encounter for each renderer.

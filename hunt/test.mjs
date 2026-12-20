@@ -30,7 +30,8 @@ for(let i=0;i<1500 && s.stage==='boss';i++){
   const reflect=s.bolts.some(v=>!v.returned && distance(s,v)<2);
   const escape=s.pulses.some(p=>distance(s,p)<2.9);
   pulse ||= escape;
-  update(s,{reflect,side:escape?-1:0});
+  const move=s.rift && s.rift.time>1.3;
+  update(s,{reflect,side:move?1:escape?-1:0,forward:move && s.boss.hp===1?1:0});
 }
 assert.ok(pulse);
 assert.equal(s.stage,'won');

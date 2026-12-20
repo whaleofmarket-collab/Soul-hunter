@@ -1,3 +1,4 @@
+import {drawRift} from './fracture.mjs';
 import {oracleModel} from './oracle.mjs';
 import {warden} from './warden.mjs';
 import {rim,rocks} from './terrain.mjs';
@@ -132,10 +133,19 @@ export function geometry(){
     if(!s.grove && b.hp){
       const angle=Math.atan2(s.x-b.x,b.z-s.z);
       figure(s,'keeper',b.x,b.z,angle,.022);
+      if(b.hp<=2){
+        const n=b.hp===2?6:12;
+        for(let i=0;i<n;i++){
+          const a=i*2*Math.PI/n+s.t*(b.hp===2?.8:1.6);
+          const point=(r,y)=>[b.x+r*Math.sin(a),y+.15*Math.sin(3*a),b.z+r*Math.cos(a)];
+          segment(point(1.05,3.55),point(1.3,4.14),.125,.005,b.hp===2?amber:red);
+        }
+      }
       if(b.open)ring(b.x,2,b.z,1.9,angle,cyan);
       if(s.stage==='seals')ring(b.x,2.1,b.z,2.2,angle,amber);
       else if(b.timer<.85 && (b.hp>2||b.action%2===0))orb(b.x,1.2,b.z,.4-b.timer*.35,red);
     }
+    drawRift(s,segment);
     for(const v of s.bolts)orb(v.x,1.17,v.z,.27,v.returned?cyan:red);
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
     warden(s,segment);
