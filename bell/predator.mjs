@@ -5,7 +5,7 @@ export function predatorPose(s){
   const warn=b.state==='warn'?Math.min(1,1-b.time/.85):0;
   const leap=b.state==='leap'?Math.max(0,Math.sin(Math.PI*b.time/.46)):0;
   const stun=b.state==='stun'?Math.min(1,b.time*4):0;
-  const moving=b.state==='hunt' && Math.abs(b.x-s.x)>195;
+  const moving=b.state==='hunt' && (b.z!==undefined || Math.abs(b.x-s.x)>195);
   const phase=s.t*10;
   const lift=42*leap;
   const breath=Math.sin(s.t*3)*1.1;

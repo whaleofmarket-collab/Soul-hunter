@@ -2,21 +2,21 @@ import {create,update,step,look,nearest,distance,radius} from './world.mjs';
 import {renderer} from './render.mjs';
 
 const $=q=>document.querySelector(q);
-let s=create(),active=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
+let s=create(),active=false,attack=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
 const keys=new Set(),canvas=$('#scene'),map=$('#map').getContext('2d');
 const held=key=>Number(keys.has(key));
 let draw;
 function menu(title,description,button){
   active=false;
   keys.clear();
-  reflect=dodge=false;drag=null;
+  attack=reflect=dodge=false;drag=null;
   $('aside').hidden=false;
   $('h1').textContent=title;
   $('#info').textContent=description;
   $('#go').textContent=button;
 }
 function pause(){
-  if(active)menu('Paused','Find gold seals on the map. Reflect red orbs just before impact. Move out of marked ground.','Resume');
+  if(active)menu('Paused','J strikes the wolf. Find gold seals on the map. Reflect red orbs just before impact. Move out of marked ground.','Resume');
 }
 function failure(){
   draw=null;
@@ -41,6 +41,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
   keys.add(e.code);
+  if(e.code==='KeyJ')attack=true;
   if(e.code==='Space')reflect=true;
   if(e.code.startsWith('Shift'))dodge=true;
   if(e.code==='KeyF'){
@@ -70,6 +71,10 @@ function hud(){
     'Bell Keeper  '+s.boss.hp+'/4  ·  Reflect its fire';
   if(s.pulses.some(p=>distance(p,s)<2.6))text='Leave the red circle!';
   else if(s.bolts.some(b=>!b.returned && distance(s,b)<2.8))text='Reflect now · Space';
+  if(s.beast){
+    const cue=s.beast.state==='warn'?'Dash or interrupt':distance(s,s.beast)<2.45?'Strike · J':'Close in · F to face';
+    text='Ash Wolf '+s.beast.hp+'/3 · '+cue;
+  }else if(s.boss.open && !s.bolts.some(v=>!v.returned) && !s.pulses.length)text='Keeper exposed · J up close';
   $('#tip').textContent=text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
     '    /    Shift · '+(s.rest?s.rest.toFixed(1):'Dash');
@@ -83,6 +88,7 @@ function hud(){
   dot(0,0,radius*9,'#06131eec');
   map.rotate(-s.yaw);
   dot(s.boss.x,s.boss.z,10,'#ff7461');
+  if(s.beast)dot(s.beast.x,s.beast.z,10,'#ff4324');
   for(const v of s.seals)dot(v.x,v.z,9,'#ffdb75');
   for(const v of s.bolts)dot(v.x,v.z,5,v.returned?'#80ffcc':'#ff6957');
   map.translate(s.x*9,s.z*9);map.rotate(s.yaw);
@@ -97,8 +103,8 @@ function frame(now){
     while(clock>=step){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,
         (held('ArrowDown')-held('ArrowUp'))*step*1.35);
-      update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge});
-      reflect=dodge=false;
+      update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack});
+      attack=reflect=dodge=false;
       clock-=step;
       if(s.stage==='lost'||s.stage==='won'){
         const won=s.stage==='won';

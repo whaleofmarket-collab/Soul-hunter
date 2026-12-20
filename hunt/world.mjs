@@ -4,10 +4,10 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
     stage:'seals',t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
-    hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
+    beast:null,swing:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3},{x:-6,z:-1},{x:6,z:-1}],
-    boss:{x:0,z:-5,hp:4,max:4,action:0,timer:1.75},
+    boss:{x:0,z:-5,hp:4,open:0,max:4,action:0,timer:1.75},
     bolts:[],pulses:[]
   };
 }
@@ -29,7 +29,59 @@ function hurt(s){
   if(!s.hp)s.stage='lost';
 }
 export function nearest(s){
+  if(s.beast)return s.beast;
   return s.seals.reduce((a,b)=>distance(s,b)<distance(s,a)?b:a,s.seals[0]||s.boss);
+}
+function wolfTurn(s){
+  const w=s.beast;
+  w.time=Math.max(0,w.time-step);
+  if(w.state==='hunt'){
+    w.heading=Math.atan2(s.x-w.x,w.z-s.z);
+    const d=distance(w,s);
+    if(d>3.7){
+      w.x+=Math.sin(w.heading)*step*3.4;
+      w.z-=Math.cos(w.heading)*step*3.4;
+    }else{
+      w.state='warn';w.time=.85;
+      w.tx=s.x;w.tz=s.z;
+    }
+  }else if(w.state==='leap'){
+    const k=Math.min(1,step/(w.time+step));
+    w.x+=(w.tx-.84*Math.sin(w.heading)-w.x)*k;
+    w.z+=(w.tz+.84*Math.cos(w.heading)-w.z)*k;
+    if(!w.time){
+      if(distance(s,w)<1.35)hurt(s);
+      w.state='stun';w.time=1.25;
+    }
+  }else if(!w.time){
+    if(w.state==='warn'){w.state='leap';w.time=.46;}
+    else w.state='hunt';
+  }
+}
+function strike(s,input){
+  const target=s.beast||s.boss;
+  if(input.attack && !s.swing && !s.dash && !s.guard){
+    s.swing=.55;
+    s.aim=distance(s,target)<3?Math.atan2(target.x-s.x,s.z-target.z):s.heading;
+  }
+  if(!s.swing)return;
+  s.heading=s.aim;
+  const before=s.swing;
+  s.swing=Math.max(0,before-step);
+  if(before<=.33 || s.swing>.33 || distance(s,target)>2.45)return;
+  if((target.x-s.x)*Math.sin(s.aim)-(target.z-s.z)*Math.cos(s.aim)<-.05)return;
+  if(s.beast){
+    target.hp--;
+    target.state='stun';target.time=.78;
+    if(!target.hp)s.beast=null;
+  }else if(s.boss.open){
+    s.boss.open=0;
+    if(!--s.boss.hp)victory(s);
+  }else return;
+  s.echo={time:.38};
+}
+function victory(s){
+  s.stage='won';s.bolts=[];s.pulses=[];
 }
 export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
@@ -59,8 +111,16 @@ export function update(s,input){
   }
   const scale=Math.max(1,Math.hypot(s.x,s.z)/radius);
   s.x/=scale;s.z/=scale;
+  b.open=Math.max(0,b.open-step);
+  strike(s,input);
+  if(s.stage==='won')return;
+  if(s.beast){wolfTurn(s);return;}
   if(s.stage==='seals'){
+    const first=s.seals.length===3;
     s.seals=s.seals.filter(p=>distance(s,p)>1);
+    if(first && s.seals.length===2){
+      s.beast={x:0,z:0,state:'hunt',heading:0,time:0,hp:3};
+    }
     if(!s.seals.length)s.stage='boss';
     return;
   }
@@ -87,7 +147,8 @@ export function update(s,input){
       if(distance(b,v)<.7){
         s.bolts.splice(i,1);
         s.flash=.28;
-        if(--b.hp===0){s.stage='won';s.bolts=[];s.pulses=[];return;}
+        b.open=1.65;
+        if(--b.hp===0){victory(s);return;}
       }
     }else if(distance(s,v)<(s.guard?1.4:.54)){
       if(s.guard){

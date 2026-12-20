@@ -15,10 +15,11 @@ export function pose(s){
   const release=s.echo ? s.echo.time/.38 : 0;
   const hurt=Math.max(0,s.hurt-1.08)*4;
   const hip=45-3*run*Math.abs(Math.sin(phase))-5*guard;
-  const lean=run*5+guard*3-8*hurt;
+  const cut=s.swing?Math.sin(Math.PI*s.swing/.55):0;
+  const lean=8*cut+run*5+guard*3-8*hurt;
   const shoulder=[lean,hip+28+Math.sin(s.t*3)*.65];
   const grip=[lean+11-6*release,shoulder[1]-13+9*guard+4*release];
-  const pitch=-.20+guard*.48+release*.38+.04*run*Math.sin(phase);
+  const pitch=cut*((s.swing??0)*4-1.42)-.20+guard*.48+release*.38+.04*run*Math.sin(phase);
   const weapon=(along,up=0)=>[grip[0]+along*Math.cos(pitch)-up*Math.sin(pitch),
     grip[1]+along*Math.sin(pitch)+up*Math.cos(pitch)];
   const limbs=[-1,1].map(side=>{

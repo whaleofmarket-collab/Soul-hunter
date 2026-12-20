@@ -210,9 +210,36 @@ export function renderer(canvas,onReady){
       segment([v.x,y-.38,v.z],[v.x,y,v.z],.015,.15,brass);
       segment([v.x,y,v.z],[v.x,y+.38,v.z],.15,.015,amber);
     }
+    // Lanterns between the arches, with drifting sparks.
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6, base=polar(a,17,5),lamp=polar(a,17,3+.2*Math.sin(s.t+i));
+      segment(base,lamp,.025,.025,brass);
+      segment(lamp,polar(a,17,lamp[1]-.42),.21,.1,amber);
+      for(let j=0;j<4;j++){
+        const phase=(i*3.71+j*.75+s.t*.73)%3;
+        const spark=polar(a+.03*Math.sin(phase*3+i),16,phase);
+        segment(spark,[spark[0],phase+.08,spark[2]],.025,.001,amber);
+      }
+    }
+    const w=s.beast;
+    if(w){
+      figure(s,'predator',w.x,w.z,w.heading,.023);
+      if(w.state==='warn'||w.state==='leap'){
+        const mark=i=>[w.tx+1.35*Math.cos(i*Math.PI/16),.06,w.tz+1.35*Math.sin(i*Math.PI/16)];
+        for(let i=0;i<32;i++)segment(mark(i),mark(i+1),.048,.048,red);
+      }
+    }
+    if(s.swing){
+      const edge=i=>{
+        const angle=s.aim+1.3-2.6*(1-s.swing/.55)+i*.065;
+        return [s.x+2.35*Math.sin(angle),.64+i*.04,s.z-2.35*Math.cos(angle)];
+      };
+      for(let i=0;i<14;i++)segment(edge(i),edge(i+1),.07-i*.005,.065-i*.005,cyan);
+    }
     if(b.hp){
       const angle=Math.atan2(s.x-b.x,b.z-s.z);
       figure(s,'keeper',b.x,b.z,angle,.022);
+      if(b.open)ring(b.x,2,b.z,1.9,angle,cyan);
       if(s.stage==='seals')ring(b.x,2.1,b.z,2.2,angle,amber);
       else if(b.timer<.85 && (b.hp>2||b.action%2===0))orb(b.x,1.2,b.z,.4-b.timer*.35,red);
     }

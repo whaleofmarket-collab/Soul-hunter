@@ -279,3 +279,9 @@ The bare server root now opens hunt.html. Explicit index.html keeps Classic and 
 Collect three seals, reflect four orbs and evade marked ground in the second phase. See README for controls. Run node hunt/test.mjs for camera, movement, defeat and victory coverage. Chromium automation exercised root launch, seal collection, victory, restart, pause, earlier page launches and WebGL2 fallback. All five bell test scripts passed.
 
 This is one keyboard-controlled arena. Campaign progression, additional enemies and touch input remain outside this preview. Hardware performance on Windows remains unmeasured.
+
+## Milestone 15 · Ash Wolf
+
+The first seal now locks the other two until the Ash Wolf falls. It chases, marks a fixed landing zone for 850 ms, leaps for 460 ms and recovers for 1.25 seconds. F faces the active target. J swings with a 220 ms windup and interrupts the wolf. The Keeper becomes vulnerable to one melee hit for 1.65 seconds after each reflected impact. Reflection alone can still win.
+
+The renderer reuses the predator rig, adds a swing trail and landing marker, and lights the colonnade with hanging lanterns and drifting sparks. Chromium automation cleared both fights. Run node hunt/test.mjs for combat regressions and the bell test scripts for shared rig coverage. This is still one PC arena with a single wolf. Pack tactics and campaign progression remain future work.
