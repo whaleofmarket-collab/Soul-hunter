@@ -15,7 +15,7 @@ const s=create();
 for(let i=0;i<1800 && s.stage!=='boss';i++){
   const p=nearest(s);
   s.yaw=Math.atan2(p.x-s.x,s.z-p.z);
-  update(s,{forward:distance(s,p)>1.9||!s.pack.length?1:0,attack:!!s.pack.length});
+  update(s,{forward:distance(s,p)>1.9||!s.pack.length?1:0,attack:!!s.pack.length,reflect:s.pack.some(w=>w.state==='cast' && w.time<.25)});
 }
 assert.equal(s.stage,'boss');
 const idle=structuredClone(s);

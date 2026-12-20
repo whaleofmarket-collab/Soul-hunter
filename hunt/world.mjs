@@ -1,3 +1,4 @@
+import {flank,howlRadius,howlTime} from './pack.mjs';
 import {gainFocus,mend} from './arts.mjs';
 import {enterTide,rayTurn,tideTurn} from './tide.mjs';
 import {impact,advanceEffects,boom} from './impact.mjs';
@@ -59,7 +60,7 @@ function crossGate(s){
   s.grove=!s.grove;
   Object.assign(s,{x:0,z:7,yaw:0,heading:0,pitch:.26,dash:0,swing:0,gate:null,shrine:null});
   if(s.grove){
-    s.pack=[wolf(-3,1),{...wolf(5,-3,1.35),kind:'oracle',hp:4,max:4}];
+    s.pack=[{...wolf(-3,1),kind:'alpha',hp:5,max:5},{...wolf(5,-3,1.35),kind:'oracle',hp:4,max:4}];
     s.seals=[{x:-13,z:-4},{x:14,z:-4}];
     s.shrine={x:-12,z:7};
   }else s.stage='boss';
@@ -92,6 +93,7 @@ function enemyTurn(s,w){
       w.x+=Math.sin(w.heading)*step*3.4;
       w.z-=Math.cos(w.heading)*step*3.4;
     }else{
+      if(flank(s,w,step))return;
       if(w.kind==='oracle'){w.state='cast';w.time=castTime;}
       else {w.state='warn';w.time=.85;}
       w.tx=s.x;w.tz=s.z;
@@ -108,12 +110,20 @@ function enemyTurn(s,w){
     }else if(hit)hurt(s);
   }else if(w.state==='leap'){
     const k=Math.min(1,step/(w.time+step));
-    w.x+=(w.tx-.84*Math.sin(w.heading)-w.x)*k;
-    w.z+=(w.tz+.84*Math.cos(w.heading)-w.z)*k;
+    const offset=w.kind==='alpha'?1.65:.84;
+    w.x+=(w.tx-offset*Math.sin(w.heading)-w.x)*k;
+    w.z+=(w.tz+offset*Math.cos(w.heading)-w.z)*k;
     if(!w.time){
-      if(distance(s,w)<1.35 && (!s.grove||clear(w,s)))hurt(s);
-      w.state='stun';w.time=1.25;
+      // The marked circle is the bite zone. Keep the body behind the jaws.
+      if(Math.hypot(s.x-w.tx,s.z-w.tz)<1.35 && (!s.grove||clear(w,s)))hurt(s);
+      if(w.kind==='alpha'){
+        w.state='howl';w.time=howlTime;
+      }else {w.state='stun';w.time=1.25;}
     }
+  }else if(w.state==='howl'){
+    if(w.time)return;
+    if(distance(s,w)<howlRadius && clear(w,s))hurt(s);
+    w.state='stun';w.time=1.65;
   }else if(!w.time){
     if(w.state==='warn'){w.state='leap';w.time=.46;}
     else w.state='hunt';
@@ -127,7 +137,7 @@ function hitEnemy(s,target){
   }
   target.state='stun';target.time=s.cleave?1.35:.78;
   if(!target.hp){
-    s.earned+=4;
+    s.earned+=target.kind==='alpha'?8:4;
     s.pack.splice(s.pack.indexOf(target),1);
     if(!s.pack.length && s.tide){
       s.stage='boss';s.checkpoint={tide:true,duel:true,ward:s.ward};

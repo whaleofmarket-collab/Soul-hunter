@@ -1,3 +1,4 @@
+import {flank} from './pack.mjs';
 import {gainFocus} from './arts.mjs';
 import {rayPose} from './wings.mjs';
 import {impact} from './impact.mjs';
@@ -28,6 +29,7 @@ export function rayTurn(s,w,dt,hurt){
       w.x+=Math.sin(w.heading)*dt*4;
       w.z-=Math.cos(w.heading)*dt*4;
     }else{
+      if(flank(s,w,dt))return;
       w.state='warn';w.time=.95;
       w.travel=d+1.6;
     }

@@ -429,3 +429,9 @@ Run node hunt/scenes.test.mjs to verify all five camera endpoints and simulation
 Land a J hit on a surviving regular enemy. Press K during the follow-up window to spin and stun visible enemies within blade reach for 1.35 seconds. K can be queued during recovery. J still gives bonus return damage against the original target. Successful strikes and reflections each grant one Focus, capped at three. Q consumes three Focus to restore one health when injured. The fourth Forge path adds a dash refresh for four souls, then raises healing to two for eight more. Old three-rank saves load with the fourth rank at zero. Focus resets on death.
 
 Run node hunt/arts.test.mjs for combo timing, multiple kills, cover, boss shields, charge, healing and migration. Seeded Chromium fights exercised J, K and Q across software WebGPU, WebGL2 and Lite. A Lite browser profile retained prior ranks and both new purchases after reload.
+
+## Milestone 44 · Cinder Alpha
+
+The Grove now pairs a five-health Cinder Alpha with the Oracle. The Alpha awards eight souls. After its marked leap it charges a 3.35-metre howl for 1.05 seconds. Strike to interrupt, leave the gold ring or use rock cover. Wolf bite damage now matches the red target circle. The Grove pair and Glass Rays take turns committing to attacks. A free partner with a clear approach circles the player. Enemy danger cues take priority over combo prompts.
+
+Run node hunt/pack.test.mjs for attack spacing, bite and howl counters, rewards and Shoal coordination. The complete campaign simulation now reflects the Oracle hex. Browser checks use a seeded Grove encounter to follow the leap, howl and Oracle cast.

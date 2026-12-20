@@ -28,8 +28,9 @@ export function predatorPose(s){
 
 export function predatorBones(s,bone){
   const {hip,shoulder,head,legs,warn,leap,stun,hyena}=predatorPose(s);
-  const coat=hyena?[.64,.38,.19]:[.30,.40,.48];
-  const mane=hyena?[.23,.12,.08]:[.12,.19,.25];
+  const alpha=s.beast.kind==='alpha';
+  const coat=alpha?[.42,.09,.04]:hyena?[.64,.38,.19]:[.30,.40,.48];
+  const mane=alpha?[.085,.06,.085]:hyena?[.23,.12,.08]:[.12,.19,.25];
   const ivory=[.96,.82,.59],dark=[.055,.046,.054];
   const eye=stun?dark:warn?[2,.1,.02]:[1.9,.76,.14];
   for(const {side,front,anchor,knee,hock,foot} of legs){
@@ -41,6 +42,17 @@ export function predatorBones(s,bone){
   }
   bone(hip,shoulder,0,10,14,coat);
   const [x,y]=head;
+  if(alpha){
+    const glow=s.beast.state==='howl'?[2,1.3,.24]:[1.6,.38,.04];
+    for(const k of [-1,1]){
+      bone([x,y+5],[x-11,y+17],8*k,4,2,ivory);
+      bone([x-11,y+17],[x-12,y+27],8*k,2,.1,glow);
+      for(let j=0;j<4;j++){
+        const a=shoulder[0]-j*7,b=shoulder[1]+6-j;
+        bone([a,b],[a-11,b+14-j],k*8,4,.3,glow);
+      }
+    }
+  }
   bone(shoulder,head,0,15,9,mane);
   for(let i=0;i<6;i++){
     const u=i/6;

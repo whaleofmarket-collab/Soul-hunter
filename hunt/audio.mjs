@@ -12,7 +12,7 @@ export function intensity(s){
 const cues={
   mending:[330,990,.61],cleave:[465,55,.36],strike:[510,86,.18],return:[740,66,.28],reflect:[620,1240,.35],
   ward:[880,330,.52],hurt:[141,42,.35],warn:[125,58,.55],
-  cast:[310,740,.94],rift:[184,46,1.1],bolt:[380,175,.35],
+  howl:[81,295,.98],cast:[310,740,.94],rift:[184,46,1.1],bolt:[380,175,.35],
   pulse:[160,380,.76],swing:[255,72,.13],dash:[138,41,.19]
 };
 
@@ -88,7 +88,7 @@ export function soundtrack(){
       previous[k]=s[k];
     }
     for(const w of s.pack){
-      if(states.get(w)!==w.state && ['cast','warn'].includes(w.state))cue(s,w,w.state);
+      if(states.get(w)!==w.state && ['cast','warn','howl'].includes(w.state))cue(s,w,w.state);
       states.set(w,w.state);
     }
     function once(event,point,kind){

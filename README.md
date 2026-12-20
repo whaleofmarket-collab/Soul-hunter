@@ -4,7 +4,7 @@ For the 3D web game, run `npm ci --ignore-scripts` in the repository root, then 
 
 Babylon.js tries WebGPU then WebGL2. Use [forced WebGL2](http://localhost:8080/hunt.html?renderer=webgl2) for driver issues or [Lite](http://localhost:8080/hunt.html?renderer=lite) for the original renderer. Without local packages the page tries pinned CDN scripts before Lite. Target selection uses Rust/WebAssembly when available and JavaScript otherwise.
 
-**Ember Rising · Web** runs at [localhost:8080/hunt.html](http://localhost:8080/hunt.html). Press B to open the Soul Forge. Wolves award 4 souls and the Keeper awards 12. Spend 4 then 8 per path to upgrade melee, health and dash recovery. Progress is local to this browser and origin. The Unreal project has its own campaign and save.
+**Ember Rising · Web** runs at [localhost:8080/hunt.html](http://localhost:8080/hunt.html). Press B to open the Soul Forge. The Ash Wolf awards 4 souls, the Cinder Alpha awards 8 and the Keeper awards 12. Spend 4 then 8 per path to upgrade melee, health and dash recovery. Progress is local to this browser and origin. The Unreal project has its own campaign and save.
 
 See the [Unreal Engine terrain prototype](unreal/README.md) for editor setup and current limitations.
 
@@ -12,7 +12,7 @@ See the [Unreal Engine terrain prototype](unreal/README.md) for editor setup and
 
 Run `py -m http.server 8080` on Windows or `python3 -m http.server 8080` from the repository root. Open [the third-person encounter](http://localhost:8080/hunt.html) or the server root and select **Begin hunt**. Requires WebGL2 and a keyboard.
 
-Use WASD to move, drag or use arrows to look, and press F to face the active target. Walk through three seals. After the first, face the Ash Wolf with F. Tap J to strike within 2.45 metres or dash out of its leap and counterattack. Enter the cyan gate to Ember Grove. Face a nearby amber-banded stone and press E to vault it. Vault and dash share a cooldown. Follow the white minimap waypoint and press F again at turns to navigate around stones. Defeat the wolf and Thorn Oracle, collect two seals and return through the northern gate. The optional violet shrine grants a one-hit shield that lasts until struck or the run ends. Tap Space just before each orb hits to send it back. A cyan ring gives you 1.65 seconds to land one bonus strike on the Keeper. Shift dashes out of marked ground. Escape pauses.
+Use WASD to move, drag or use arrows to look, and press F to face the active target. Walk through three seals. After the first, face the Ash Wolf with F. Tap J to strike within 2.45 metres or dash out of its leap and counterattack. Enter the cyan gate to Ember Grove. Face a nearby amber-banded stone and press E to vault it. Vault and dash share a cooldown. Follow the white minimap waypoint and press F again at turns to navigate around stones. Interrupt the Cinder Alpha’s howl with J or escape the gold ring. Defeat the Alpha and Thorn Oracle, collect two seals and return through the northern gate. The optional violet shrine grants a one-hit shield that lasts until struck or the run ends. Tap Space just before each orb hits to send it back. A cyan ring gives you 1.65 seconds to land one bonus strike on the Keeper. Shift dashes out of marked ground. Escape pauses.
 
 After a J hit, press K to sweep nearby enemies or J again after recovery for extra single-target damage. Hits and reflections build Focus. When injured at three Focus, press Q to heal. Upgrade Soul Mend in the Forge to refresh dash and heal more.
 
