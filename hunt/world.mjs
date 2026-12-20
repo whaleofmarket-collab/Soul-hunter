@@ -7,7 +7,7 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
     stage:'seals',t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
-    checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
+    checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,chain:0,reverse:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
     boss:{x:0,z:-5,hp:4,open:0,max:4,action:0,timer:1.75},
@@ -97,6 +97,9 @@ function wolfTurn(s,w){
 function strike(s,input){
   const target=closestWolf(s)||s.boss;
   if(input.attack && !s.swing && !s.dash && !s.guard){
+    s.reverse=s.chain>0 && s.chainTarget===target;
+    s.chain=0;
+    s.chainTarget=null;
     s.swing=.55;
     s.aim=distance(s,target)<3?Math.atan2(target.x-s.x,s.z-target.z):s.heading;
   }
@@ -108,7 +111,11 @@ function strike(s,input){
   if(s.grove && !clear(s,target))return;
   if((target.x-s.x)*Math.sin(s.aim)-(target.z-s.z)*Math.cos(s.aim)<-.05)return;
   if(s.pack.length){
-    target.hp=Math.max(0,target.hp-s.damage);
+    target.hp=Math.max(0,target.hp-s.damage-Number(s.reverse));
+    if(target.hp && !s.reverse){
+      s.chain=.71;
+      s.chainTarget=target;
+    }
     target.state='stun';target.time=.78;
     if(!target.hp){
       s.earned+=4;
@@ -128,7 +135,7 @@ function victory(s){
 export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
   s.t+=step;
-  for(const k of ['guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
+  for(const k of ['chain','guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
   if(s.echo && (s.echo.time-=step)<=0)s.echo=null;
   if(input.vault)beginVault(s);
   if(s.vault){

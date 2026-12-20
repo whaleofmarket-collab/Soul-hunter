@@ -136,6 +136,7 @@ function hud(){
     text=(s.grove?'Grove · '+s.pack.length+' left · ':'Ash Wolf ')+target.hp+'/3 · '+cue;
   }else if(s.boss.open && !s.bolts.some(v=>!v.returned) && !s.pulses.length)text='Keeper exposed · J up close';
   if(s.grove && !s.pack.includes(target) && !s.seals.includes(target) && target!==s.gate)text='Follow white waypoint · F';
+  if(s.chain>0 && !s.swing && target===s.chainTarget)text='J · Ember return +1 damage';
   if(ledge(s))text='E · Vault stone';
   $('#tip').textContent=text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+

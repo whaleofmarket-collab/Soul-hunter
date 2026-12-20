@@ -1,3 +1,4 @@
+import {warden} from './warden.mjs';
 import {rim,rocks} from './terrain.mjs';
 import {buildBones} from '../bell/hunter.mjs';
 
@@ -123,13 +124,6 @@ export function geometry(){
         for(let i=0;i<32;i++)segment(mark(i),mark(i+1),.048,.048,red);
       }
     }
-    if(s.swing){
-      const edge=i=>{
-        const angle=s.aim+1.3-2.6*(1-s.swing/.55)+i*.065;
-        return [s.x+2.35*Math.sin(angle),.64+i*.04,s.z-2.35*Math.cos(angle)];
-      };
-      for(let i=0;i<14;i++)segment(edge(i),edge(i+1),.07-i*.005,.065-i*.005,cyan);
-    }
     if(!s.grove && b.hp){
       const angle=Math.atan2(s.x-b.x,b.z-s.z);
       figure(s,'keeper',b.x,b.z,angle,.022);
@@ -139,7 +133,7 @@ export function geometry(){
     }
     for(const v of s.bolts)orb(v.x,1.17,v.z,.27,v.returned?cyan:red);
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
-    figure(s,'hunter',s.x,s.z,s.heading,.019);
+    warden(s,segment);
     return {data,count,base:grove?forest.length/12:staticCount};
   };
 }
