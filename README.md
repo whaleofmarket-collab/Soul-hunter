@@ -20,6 +20,7 @@ Open `index.html` (or press **Run** in the app).
   by turning — walking the other way, or steering the aim with the right thumb.
 - **JUMP** button (right) — he leaves the ground and gravity brings him back.
 - **DASH** button (below it) — short burst, untouchable while it lasts. Cooldown on the button.
+- **Spirit guard** — Dash past danger to leave a marksman facing back along your path for 1.65 seconds. It fires up to two shots at 65% rifle damage each. A perfect dodge turns its ring gold and grants four shots.
 - **Perfect dodge** — Dash when the warning above a nearby enemy turns gold. Timing it within the last 160 ms of a swing slows time briefly and halves the dash cooldown.
 - **Pause** button (top right) opens the upgrade shop.
 - **Sound** is synthesised, never downloaded. iOS keeps a page silent until it is touched, so the

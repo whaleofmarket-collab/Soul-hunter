@@ -775,11 +775,11 @@ canvas#game {
 .land-banner {
   position: absolute;
   left: 50%;
-  top: clamp(calc(96px + var(--safe-t)), calc(30% + var(--safe-t)), calc(46% + var(--safe-t)));
+  top: calc(88px + var(--safe-t));
   transform: translate(-50%, 10px) scale(0.985);
   width: min(86%, 420px);
   text-align: center;
-  padding: 14px 16px;
+  padding: 6px 12px;
   border-radius: 14px;
   background: rgba(4, 14, 9, 0.7);
   border: 1px solid rgba(140, 255, 200, 0.22);
@@ -915,3 +915,10 @@ canvas#game {
 .dash-label {font-size:10px; padding-top:19px}
 .dash::before {position:absolute; content:'»';font:26px/1 Georgia; top:12%}
 .dash.jump::before {content:'⌃';top:18%;font-size:21px}
+
+@media (max-height: 480px) {
+  .land-banner { top: calc(78px + var(--safe-t)); padding: 4px 10px; }
+  .land-banner-name, .land-banner-mod { display: inline; font-size: 13px; }
+  .land-banner-mod { margin-left: 8px; }
+  .land-banner-ch { margin-top: 2px; font-size: 11px; line-height: 1.25; }
+}

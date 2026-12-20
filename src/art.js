@@ -2940,6 +2940,7 @@ window.G = window.G || {};
 
     var gun = cached('rifle', rifleSprite);
     var blink = p.invuln > 0 && Math.sin(t * 40) > 0 ? 0.78 : 1;
+    if (p.spectral) { blink = Math.min(0.76, p.life * 3); }
     var sx = v.sx(p.x);
     var sy = v.sy(p.y);
 

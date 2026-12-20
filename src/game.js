@@ -218,6 +218,7 @@
     S.stains = [];
     S.enemies = [];
     S.bullets = [];
+    S.echo = null;
     S.ebullets = [];
     S.orbs = [];
     S.parts = [];
@@ -344,6 +345,7 @@
     G.input.reset();
     S.enemies = [];
     S.bullets = [];
+    S.echo = null;
     S.ebullets = [];
     S.orbs = [];
     S.parts = [];
@@ -423,6 +425,7 @@
       S.introT = Math.max(0, S.introT - dt);
       G.meta.tickCombo(dt);
       updatePlayer(dt);
+      updateEcho(dt);
       updateFamiliars(dt);
       updateBullets(dt);
       updateEnemies(dt);
@@ -714,6 +717,84 @@
       U.dist2(e.x, e.y, p.x, p.y) < reach * reach;
   }
 
+  function updateEcho(dt) {
+    var q = S.echo;
+    if (!q) { return; }
+    q.life -= dt;
+    if (q.life <= 0) { S.echo = null; return; }
+    q.muzzle = Math.max(0, q.muzzle - dt);
+    q.fireTimer -= dt;
+    if (!q.shots || q.fireTimer > 0) { return; }
+    var st = S.stats;
+    var reach = Math.min(900, st.bulletSpeed * st.bulletLife * 0.85);
+    var target = nearestEnemy(q.x, q.y - G.view.gunY, reach, q.face);
+    if (!target) { q.fireTimer = 0.08; return; }
+    var at = hitBody(target).chest;
+    var tip = G.art.muzzle(q) || { x: 22, y: G.view.gunY };
+    // Keep point-blank targets between the origin and the end of the shot.
+    var x = q.x + q.face * Math.min(Math.abs(tip.x), Math.abs(at.x - q.x) * 0.5);
+    var y = q.y - tip.y;
+    q.aim = U.angTo(x, y, at.x, at.y);
+    q.shots--;
+    q.fireTimer = 0.36;
+    q.muzzle = 0.09;
+    S.bullets.push({
+      x: x, y: y, vx: Math.cos(q.aim) * st.bulletSpeed, vy: Math.sin(q.aim) * st.bulletSpeed,
+      life: st.bulletLife, r: 3.2, dmg: st.damage * 0.65 * blowMult(),
+      crit: false, pierce: 0, explode: 0, hit: [], hitBoss: false, spectral: true
+    });
+    G.audio.play('shoot');
+  }
+
+  // Shafts drift more slowly than the actors, behind the playable plane.
+  function drawCanopyLight(ctx) {
+    if (!S.level || S.level !== G.LEVELS[0]) { return; }
+    var w = S.vw;
+    var h = S.vh;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.transform(1, 0, -0.46, 1, w * 0.6 - (S.cam.x - S.world.w / 2) * 0.06 + 12 * Math.sin(S.t * 0.35), 0);
+    var beam = ctx.createLinearGradient(0, 0, 0, h);
+    beam.addColorStop(0, 'rgba(170,232,218,0.12)');
+    beam.addColorStop(0.79, 'rgba(105,204,192,0)');
+    ctx.fillStyle = beam;
+    for (var i = 0; i < 36; i++) {
+      var offset = Math.sin(i * 83) * w * 0.17;
+      ctx.globalAlpha = 0.13 + 0.1 * Math.sin(i + S.t * 0.44);
+      ctx.fillRect(offset, 0, 6 + (i % 5) * 9, h);
+    }
+    ctx.restore();
+  }
+
+  function drawEcho(ctx) {
+    var q = S.echo;
+    if (!q || !S.player || !S.player.alive) { return; }
+    var v = G.view;
+    var tint = q.empowered ? '#ffbe55' : '#40cbff';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(v.sx(q.x), v.sy(q.y));
+    ctx.scale(S.zoom, S.zoom);
+    ctx.globalAlpha = Math.min(1, q.life * 4);
+    ctx.drawImage(U.glow(tint), -48, -83, 96, 105);
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 25, 5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = tint;
+    for (var i = 0; i < 16; i++) {
+      var phase = (S.t * 0.85 + i * 0.618) % 1;
+      ctx.globalAlpha = Math.sin(phase * Math.PI) * Math.min(1, q.life * 4);
+      ctx.fillRect(Math.sin(i * 42 + phase) * 23, -phase * 82, 1, 4);
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    G.art.drawHunter(ctx, q, S.t);
+    ctx.restore();
+  }
+
   function dash() {
     var p = S.player;
     if (!p || !p.alive || S.state !== 'playing') { return; }
@@ -728,11 +809,19 @@
     p.dashDY = dy;
     p.dashTime = 0.15;
     p.dashCd = S.stats.dashCd;
+    // A single stationary reflection covers the side the hunter left exposed.
+    S.echo = Object.assign({}, p, {
+      face: -dx, aim: dx > 0 ? Math.PI : 0, spectral: true,
+      walking: false, dashTime: 0, muzzle: 0, turnT: 0, invuln: 0,
+      vy: 0, landT: 0, fireTimer: 0.16, life: 1.65, shots: 2
+    });
     // Award one refund per dash, even when several swings overlap.
     for (var i = 0; i < S.enemies.length; i++) {
       var e = S.enemies[i];
       if (!inDodgeWindow(e, p)) { continue; }
       p.dashCd *= 0.5;
+      S.echo.empowered = true;
+      S.echo.shots = 4;
       slowmo(0.42, 0.36);
       burst(p.x, p.y - 22, 18, '#ffe2a1', 180, 0.42, 2);
       addText(p.x, p.y - 46, 'PERFECT DODGE', '#ffe4a4', 11);
@@ -1939,7 +2028,7 @@
       var nx = b.vx;
       var ny = b.vy * v.ys;
       var nl = Math.sqrt(nx * nx + ny * ny) || 1;
-      var col = b.fam ? '180,220,255,' : '200,255,225,';
+      var col = b.spectral ? '70,202,255,' : b.fam ? '180,220,255,' : '200,255,225,';
       ctx.strokeStyle = 'rgba(' + col + '0.26)';
       ctx.lineWidth = (b.crit ? 7.5 : 6.5) * z;
       ctx.lineCap = 'round';
@@ -2228,6 +2317,7 @@
     /* the land behind the fight: sky, distance, the floor, the near mass */
     G.backdrop.draw(ctx, S);
     drawDepth(ctx);
+    drawCanopyLight(ctx);
 
     /* everything that has already bled here, lying on the floor */
     for (var d = 0; d < S.decals.length; d++) {
@@ -2269,6 +2359,7 @@
     /* in a side view everyone stands on the same line, so the order is: what
        flies, then what walks, and the hunter last so he is never lost behind
        the horde */
+    drawEcho(ctx);
     var cast = [];
     for (i = 0; i < S.enemies.length; i++) { cast.push(S.enemies[i]); }
     if (S.boss) { cast.push(S.boss); }
