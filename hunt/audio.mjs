@@ -111,5 +111,12 @@ export function soundtrack(){
       next=0;
     }
   }
-  return {start,pause,tick,setEnabled};
+  function chime(id){
+    if(!ctx||!enabled)return;
+    const hz={court:147,grove:110,keeper:73.42,shoal:196,crown:98}[id];
+    for(const ratio of [1,2.01,2.74,4.12]){
+      note(ctx.currentTime,hz*ratio,hz*ratio*.997,3.2,.18/ratio);
+    }
+  }
+  return {start,pause,tick,setEnabled,chime};
 }

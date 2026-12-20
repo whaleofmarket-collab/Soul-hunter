@@ -417,3 +417,9 @@ Run node hunt/wings.test.mjs for 170 frames of wing motion, seam continuity and 
 Babylon renders a procedural three-material armor set anchored to chest rotation and displacement. The visor, steel and gilding use separate PBR materials. Lite retains the segmented armor. Select View Warden or press P, drag or use the arrow keys to orbit, and switch between close-up and full figure. Esc returns to the menu. Opening this view during play pauses the run and uses a separate preview state.
 
 Run node hunt/plate.test.mjs for mesh indices, harness movement and camera focus. Software Chromium exercised both views, exit, pause and resume on WebGPU, Babylon WebGL2 and Lite. No imported skeletal mesh or authored cinematic is included.
+
+## Milestone 42 · The drowned city
+
+Five 4.2-second in-engine sequences introduce the Court, Grove, Keeper, Shoal and Crown. Each uses the current arena, a short caption and a synthesized bell. Combat stops during the camera move. Space, Enter or Skip ends it. Escape pauses. Checkpoint retries and reduced-motion mode bypass introductions.
+
+Run node hunt/scenes.test.mjs to verify all five camera endpoints and simulation isolation. Seeded Chromium checks exercised skip and Keeper retry on software WebGPU, WebGL2 and Lite. WebGPU also covered automatic completion, Shoal and Crown entrances and reduced-motion bypass.

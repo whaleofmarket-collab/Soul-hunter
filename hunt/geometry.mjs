@@ -194,6 +194,17 @@ export function geometry(membrane=false){
       if(s.stage==='seals')ring(b.x,2.1,b.z,2.2,angle,amber);
       else if(b.timer<.85 && (b.hp>2||b.action%2===0))orb(b.x,1.2,b.z,.4-b.timer*.35,red);
     }
+    // The broken seal rises and disperses during the two boss entrances.
+    if(s.entrance!=null && s.entrance<.75){
+      const t=s.entrance/.75;
+      for(let i=0;i<24;i++){
+        const a=i*Math.PI/12+t*1.6;
+        const r=1.6+3*t*t;
+        const at=h=>[b.x+r*Math.sin(a),h,b.z+r*Math.cos(a)];
+        const y=.15+t*(2.5+Math.sin(i*3.4));
+        segment(at(y),at(y+.58*(1-t)),.095*(1-t),.003,s.tide?cyan:amber);
+      }
+    }
     drawRift(s,segment);
     for(const v of s.bolts)orb(v.x,1.17,v.z,.27,v.returned?cyan:red);
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);

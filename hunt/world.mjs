@@ -19,6 +19,7 @@ export function create(){
   };
 }
 export function camera(s){
+  if(s.shot)return s.shot;
   const pitch=s.pitch, yaw=s.yaw,arm=s.portrait?s.zoom:boom(s);
   const f=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
   const r=[Math.cos(yaw),0,Math.sin(yaw)];

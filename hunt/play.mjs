@@ -1,3 +1,4 @@
+import {scenes,sceneFrame,transition,duration} from './scenes.mjs';
 import {tideCue} from './tide.mjs';
 import {soundtrack} from './audio.mjs';
 import {keeperCue} from './fracture.mjs';
@@ -98,7 +99,27 @@ $('#zoom').onclick=()=>{
   portrait.focus=full?.76:1.43;
   $('#zoom').textContent=full?'Close up':'Full figure';
 };
+let scene=null,opening=true;
+function beginScene(id){
+  if(!id||motion.matches)return;
+  scene={id,start:performance.now()};
+  keys.clear();drag=null;
+  vault=attack=reflect=dodge=false;
+  $('#cinema h2').textContent=scenes[id][0];
+  $('#cinema p').textContent=scenes[id][1];
+  $('#cinema').hidden=false;
+  audio.chime(id);
+}
+function finishScene(){
+  if(!scene)return;
+  scene=null;
+  $('#cinema').hidden=true;
+  clock=0;last=performance.now();
+  if(draw){hud();draw(s);}
+}
+$('#skip').onclick=finishScene;
 function menu(title,description,button){
+  finishScene();
   active=false;audio.pause();
   keys.clear();
   vault=attack=reflect=dodge=false;drag=null;
@@ -118,12 +139,13 @@ function play(){
   if($("#go").disabled)return;
   if(!draw){location.reload();return;}
   if(s.stage==='lost')s=retry(s);
-  else if(s.stage==='won')s=create();
+  else if(s.stage==='won'){s=create();opening=true;}
   s.reducedMotion=motion.matches;
   equip(s,profile);
   document.body.classList.remove("cover");
   audio.start(s);
   active=true;clock=0;last=performance.now();
+  if(opening){opening=false;beginScene('court');}
   $('aside').hidden=true;
 }
 $('#go').onclick=play;
@@ -142,6 +164,12 @@ addEventListener('keydown',e=>{
   }
   if(e.code==='KeyP'&&!e.repeat){inspect();return;}
   if(e.code==='KeyM'&&!e.repeat){soundButton.click();return;}
+  if(scene){
+    e.preventDefault();
+    if(e.code==='Escape')pause();
+    else if(!e.repeat && ['Space','Enter'].includes(e.code))finishScene();
+    return;
+  }
   if(e.code==='KeyB'&&!e.repeat){openForge();return;}
   if(!active){
     if(e.code==='Enter' && !document.activeElement.matches('a,summary,#smith,#sound,#inspect') && !e.repeat){e.preventDefault();play();}
@@ -164,7 +192,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 function pointers(){
 canvas.onpointerdown=e=>{
-  if(active||portrait){
+  if((active&&!scene)||portrait){
     canvas.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   }
@@ -239,12 +267,16 @@ function frame(now){
     if(!motion.matches)portrait.t+=dt;
     look(portrait,(held('ArrowRight')-held('ArrowLeft'))*dt*1.7,(held('ArrowDown')-held('ArrowUp'))*dt);
     draw(portrait);
+  }else if(scene){
+    const elapsed=(now-scene.start)/1000;
+    if(elapsed>=duration||motion.matches)finishScene();
+    else draw(sceneFrame(s,scene.id,elapsed));
   }else if(active){
     clock+=Math.max(0,Math.min(.15,(now-last)/1000));
     while(clock>=step){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,
         (held('ArrowDown')-held('ArrowUp'))*step*1.35);
-      const before=s.earned;
+      const before=s.earned,previous=s.stage,grove=s.grove;
       update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack,vault});
       audio.tick(s);
       vault=attack=reflect=dodge=false;
@@ -254,6 +286,8 @@ function frame(now){
         $('#gain').textContent='+'+(s.earned-before)+' SOULS';
       }
       clock-=step;
+      beginScene(!grove && s.grove?'grove':transition(previous,s));
+      if(scene)break;
       if(s.stage==='lost'||s.stage==='won'){
         const won=s.stage==='won';
         const title=won?'Curse broken':s.tide?'Lost beneath the tide':'The court falls silent';
