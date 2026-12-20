@@ -13,6 +13,7 @@ export function start(level = 0, hp = 5) {
     bolts:[], pulses:[], hits:0, oath:null, nextBolt:1.6,
     beast:{x:85, state:'hunt', time:2.6, dir:1}, caster:840,
     boss:{x:800, hp:4+level, max:4+level, timer:2, action:0},
+    pillars:level ? [315,645] : [], beam:null, debris:null,
     event:'', notice:0, flash:0, moving:false, marks:[0,0]
   };
 }
@@ -64,17 +65,64 @@ function hunt(s, dt) {
   }
 }
 
+// A salt spire catches one blast. Only the lee side shields the hunter.
+export function sheltered(x, beam) {
+  const distance=(x-beam.pillar)*beam.dir;
+  return distance>=15 && distance<=185;
+}
+
+function beginJudgment(s) {
+  const dir=sign(480-s.boss.x);
+  const pillar=dir===1 ? s.pillars[0] : s.pillars[s.pillars.length-1];
+  s.beam={pillar,dir,time:3};
+  s.bolts=[];
+  s.pulses=[];
+  tell(s,'Judgment · run into the green shelter');
+}
+
+function saintTurn(s, dt) {
+  const b=s.boss;
+  if (s.beam) {
+    const beam=s.beam;
+    beam.time-=dt;
+    if (beam.time>0) return;
+    const safe=sheltered(s.x,beam);
+    s.pillars=s.pillars.filter(x=>x!==beam.pillar);
+    s.debris={...beam,time:0.72};
+    s.beam=null;
+    if (safe) {
+      s.cooldown=0;
+      tell(s,'Sheltered · reflect the next orb');
+    } else damage(s);
+    b.timer=1.15;
+    return;
+  }
+  b.timer-=dt;
+  if (b.timer>0) return;
+  if (s.pillars.length && b.action===1) {
+    beginJudgment(s);
+    return;
+  }
+  // With no cover left, alternate returnable shots and paired ground seals.
+  if (!s.pillars.length && b.action%2===0) {
+    s.pulses.push({x:s.x,time:1.1,radius:95},
+      {x:clamp(s.x+sign(480-s.x)*185),time:1.1,radius:85});
+    tell(s,'Escape both seals');
+  } else cast(s,b.x,355);
+  b.action++;
+  b.timer=s.pillars.length ? 2.85 : 1.65;
+}
+
 function bossTurn(s, dt) {
   const b=s.boss;
+  if (s.level && b.hp<=3) return saintTurn(s,dt);
   const rage=b.hp<=b.max/2;
   b.timer-=dt;
   if (b.timer>0) return;
   b.action++;
   b.timer=rage ? 1.55 : 2.25;
   if (rage && b.action%2===0) {
-    // The second land closes the safe lane from the other side.
     s.pulses.push({x:s.x, time:1.1, radius:95});
-    if (s.level) s.pulses.push({x:clamp(s.x+sign(480-s.x)*185), time:1.1, radius:85});
     tell(s,'Move off the red ground');
   } else {
     cast(s,b.x, rage ? 355 : 285);
@@ -96,8 +144,13 @@ function reflectHit(s, bolt) {
       tell(s,s.oath==='Mercy' ? 'Mercy · restored health' : 'Wrath · double counter');
     }
   } else {
+    const before=s.boss.hp;
     s.boss.hp=Math.max(0,s.boss.hp-(s.oath==='Wrath' ? 2 : 1));
     s.flash=0.28;
+    if (s.level && before>3 && s.boss.hp<=3) {
+      s.boss.action=0;
+      beginJudgment(s);
+    }
     if (!s.boss.hp) {
       s.stage=s.level===lands.length-1 ? 'won' : 'crossing';
       s.bolts=[];
@@ -115,6 +168,7 @@ export function tick(s, move, parry) {
   if (!['ritual','boss'].includes(s.stage)) return;
   const dt=step;
   s.t+=dt;
+  if (s.debris && (s.debris.time-=dt)<=0) s.debris=null;
   for (const k of ['guard','cooldown','hurt','notice','flash']) s[k]=Math.max(0,s[k]-dt);
   if (parry && !s.cooldown) {
     s.guard=0.34;
@@ -148,7 +202,7 @@ export function tick(s, move, parry) {
         s.bolts.splice(i,1);
         const stage=s.stage;
         reflectHit(s,bolt);
-        if (s.stage!==stage) return;
+        if (s.stage!==stage || s.beam) return;
       }
     } else if (Math.abs(bolt.x-s.x)<(s.guard ? 60 : 21)) {
       if (s.guard) {

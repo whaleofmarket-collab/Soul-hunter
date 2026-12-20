@@ -16,4 +16,21 @@ The lost choir can only be freed with its captors’ own fire. Move with A/D or 
 
 Run `node bell/test.mjs` to simulate both choices in each act and confirm that idle hunters lose. The browser presentation uses a 60 Hz simulation independent of display refresh. Actor sheets are reused. The new encounter model is JavaScript and has no Rust dependency yet.
 
-Next work should measure unassisted player timing and route choices, then port the verified encounter rules into the Rust core. The two bosses currently share an attack scheduler. Give the Saint a distinct second phase with destructible cover and authored attack poses before expanding the campaign.
+Next work should measure unassisted player timing and route choices, then port the verified encounter rules into the Rust core.
+
+## Milestone 4 — Judgment
+
+The Saint switches to a separate attack pattern at three health. A three-second
+cast highlights a shelter behind the first intact salt spire, relative to the
+Saint. The hunter's feet must be inside the strip when the countdown ends.
+Guard anchors against wind but cannot block Judgment. Shelter refreshes guard.
+The spire shatters on impact even when the hunter fails to reach cover.
+
+After a counter window the Saint destroys the other spire. The last sequence
+alternates paired floor seals and shots. The Bell Keeper retains the original
+single strike. Both bosses reuse painted sheets. The Saint's rise, halo and
+salt fragments are procedural.
+
+Run node bell/test.mjs for both oaths, both cast directions, the shelter
+boundaries, taking damage through guard and consuming the pillars. Next test
+the timing with human players before tuning the wind or countdown.

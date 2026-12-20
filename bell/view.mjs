@@ -1,4 +1,4 @@
-import {start, tick, step, lands, wind} from './sim.mjs';
+import {start, tick, step, lands, wind, sheltered} from './sim.mjs';
 const $=q=>document.querySelector(q);
 const c=$('canvas').getContext('2d');
 const mint='#99ffdf', gold='#ffda91', red='#ff765d';
@@ -55,6 +55,65 @@ function bell(x,label,color,n){
   c.restore();
   text(label+'   '+n,x,172,17,color);
 }
+function judgment(){
+  const beam=s.beam, b=s.boss;
+  if(beam){
+    const progress=1-beam.time/3;
+    const x=beam.pillar+beam.dir*100;
+    const safe=sheltered(s.x,beam);
+    const wash=c.createLinearGradient(0,200,0,390);
+    wash.addColorStop(0,'#31ffcb00');
+    wash.addColorStop(1,safe?'#31ffcb99':'#31ffcb55');
+    c.fillStyle=wash;c.fillRect(x-85,200,170,190);
+    c.fillStyle=mint;c.fillRect(x-85,386,170,4);
+    text(safe?'IN COVER':'SHELTER',x,254,16,mint);
+    text('Judgment   '+beam.time.toFixed(1),480,170,22,gold,'Georgia');
+    c.fillStyle='#ffaf6d';c.fillRect(360,181,240*progress,3);
+    glow(b.x,205,60+progress*85,red);
+    ring(b.x,205,62-22*progress,gold,progress);
+    for(let i=0;i<8;i++){
+      const angle=i*Math.PI/4+s.t*2;
+      c.save();c.translate(b.x,205);c.rotate(angle);
+      c.fillStyle=gold;c.fillRect(72-30*progress,-2,18,4);c.restore();
+    }
+  }
+  for(const x of s.pillars){
+    const active=beam && beam.pillar===x;
+    const top=active?202:248;
+    glow(x,top+62,active?100:52,mint);
+    c.save();c.translate(x,top);
+    const h=390-top;
+    for(const dir of [-1,1]){
+      c.fillStyle=dir===1?'#25636d':'#80c6bd';
+      c.strokeStyle=active?mint:'#a6e2d6';
+      c.lineWidth=1;
+      c.beginPath();c.moveTo(0,0);c.lineTo(dir*15,42);
+      c.lineTo(dir*15,h);c.lineTo(0,h);c.closePath();c.fill();c.stroke();
+    }
+    for(let i=0;i<4;i++){
+      c.fillStyle='#d3fff2';c.fillRect(-6,50+i*15,12,2);
+    }
+    c.restore();
+  }
+  if(s.debris){
+    const {dir,pillar,time}=s.debris;
+    const t=.72-time;
+    c.save();c.globalAlpha=time/.72;
+    if(t<.23){
+      c.fillStyle=gold;c.fillRect(b.x,314,pillar-b.x,18);
+      glow(pillar,320,220,gold);
+    }
+    for(let i=0;i<26;i++){
+      const y=275+(i%6)*14-(150+i%7*39)*t+790*t*t;
+      if(y>390)continue;
+      c.save();c.translate(pillar+dir*(60+Math.sin(i*37)*300)*t,y);
+      c.rotate(i+t*13);c.fillStyle=i%2?mint:gold;
+      c.fillRect(-3,-8,6,16);c.restore();
+    }
+    c.restore();
+  }
+}
+
 function draw(){
   const l=lands[s.level],img=images[s.level],b=s.boss;
   c.fillStyle='#163332';c.fillRect(0,0,960,540);
@@ -101,14 +160,17 @@ function draw(){
       c.globalAlpha=1;
     }
   }else{
-    text(l.title+'   ·   '+s.oath+'   ·   '+(b.hp<=b.max/2?'Fury':'Reflect its fire'),480,68,19,gold);
+    if(s.level)judgment();
+    text(l.title+'   ·   '+s.oath+'   ·   '+(s.beam?'Take cover':b.hp<=b.max/2?'Fury':'Reflect its fire'),480,68,19,gold);
     c.fillStyle='#22171a';c.fillRect(300,82,360,7);
     c.fillStyle=red;c.fillRect(300,82,360*b.hp/b.max,7);
     if(b.hp){
       const dir=b.x<s.x?1:-1;
       glow(b.x,302,135,red);
-      figure('boss:'+l.boss,b.x,390,195+4*Math.sin(s.t*3),dir,true,-s.flash*.6);
-      if(b.timer<.75 && (b.hp>b.max/2 || b.action%2===0))glow(b.x,334,90*(1-b.timer/.75),red);
+      const cast=s.beam?1-s.beam.time/3:0;
+      figure('boss:'+l.boss,b.x,390-28*cast,195+4*Math.sin(s.t*3),dir,!s.beam,-s.flash*.6-.18*cast);
+      const fires=s.level && b.hp<=3 ? (s.pillars.length ? b.action===0 : b.action%2===1) : b.hp>b.max/2 || b.action%2===0;
+      if(!s.beam && b.timer<.75 && fires)glow(b.x,334,90*(1-b.timer/.75),red);
     }
   }
   for(const p of s.pulses){
@@ -168,7 +230,7 @@ function loop(now){
     tick(s,dir,parry);parry=false;clock-=step;
     if(s.stage==='lost')menu('The bells fall silent','Try reflecting just before contact.','Retry act');
     if(s.stage==='won')menu('The choir is free','The last bell cracks. The voices find their way home.','Hunt again');
-    if(s.stage==='crossing')menu('Beyond the flood','Recover one heart. Guard to anchor against the salt wind. The Saint strikes two lanes at once.','Cross the dunes');
+    if(s.stage==='crossing')menu('Beyond the flood','Recover one heart. Guard to anchor against the salt wind. When the Saint rises, take shelter in the green light. Guard cannot stop Judgment.','Cross the dunes');
   }
   draw();requestAnimationFrame(loop);
 }
