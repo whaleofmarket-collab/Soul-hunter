@@ -2,6 +2,7 @@
 #include "Relief.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Canvas.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -11,16 +12,21 @@ using namespace EmberDuel;
 
 void AGroveWalker::ResetDuel()
 {
+    const bool RetryBoss=Boss.Active && Duel.Life==0;
+    Boss=Crown{};
     Duel=State{};
+    if (RetryBoss) Boss.Begin(Duel);
     Accumulator=0;
     Paths[0]={-1300,-70};
     Paths[1]={-930,135};
-    SetActorLocation(FVector(-2600,0,100*Relief::Height(-26,0)+120));
+    const double StartX=RetryBoss?4100.:-2600.;
+    SetActorLocation(FVector(StartX,0,100*Relief::Height(StartX*.01,0)+120));
     GetCharacterMovement()->StopMovementImmediately();
     SetActorRotation(FRotator::ZeroRotator);
     if (GetController()) GetController()->SetControlRotation(FRotator(-10,0,0));
     DrawSentinel(0);
     DrawSentinel(1);
+    DrawCrown();
 }
 
 void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
@@ -29,6 +35,28 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
     auto* Movement=GetCharacterMovement();
     const FVector P=GetActorLocation();
     const bool Grounded=Movement->IsMovingOnGround();
+    if (Grounded && Boss.CanEnter(Duel,P.X,P.Y)) Boss.Begin(Duel);
+    if (Boss.Intro)
+    {
+        Movement->StopMovementImmediately();
+        Motion.Slash=Motion.Guard=Motion.Roll=0;
+        Accumulator+=FMath::Min(double(Dt),.15);
+        while (Accumulator>=1./60. && Boss.Intro)
+        {
+            Accumulator-=1./60.;
+            Boss.TickFight(Duel,{{0,false,false},{0,false,false}},P.X,P.Y);
+        }
+        const double Alpha=1.-double(Boss.Intro)/Crown::Entrance;
+        const double Yaw=(EnemyLocation(0)-P).Rotation().Yaw;
+        PC->SetControlRotation(FRotator(-6.+9.*std::sin(Alpha*PI),Yaw,0));
+        SetActorRotation(FRotator(0,Yaw,0));
+        if (auto* Camera=FindComponentByClass<UCameraComponent>())
+            Camera->SetFieldOfView(90.f-28.f*std::sin(Alpha*PI));
+        DrawSentinel(0);
+        DrawSentinel(1);
+        DrawCrown();
+        return;
+    }
     if (Grounded && PC->WasInputKeyJustPressed(EKeys::E) && Duel.Start(Action::Dodge))
         DodgeDirection=Direction.IsNearlyZero() ? -GetActorForwardVector() : Direction.GetSafeNormal2D();
     if (PC->WasInputKeyJustPressed(EKeys::Q)) Duel.Start(Action::Parry);
@@ -59,9 +87,13 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
             SetActorRotation(FRotator(0,Delta[Focus].Rotation().Yaw,0));
         for (int32 I=0;I<2;++I)
             Seen[I].Facing=FVector::DotProduct(Delta[I].GetSafeNormal2D(),GetActorForwardVector())>.25;
-        Duel.Step(Seen);
-        for (int32 I=0;I<2;++I)
-            Paths[I].Advance(I,Duel,P.X,P.Y,Seen[I].Visible);
+        if (Boss.Active) Boss.TickFight(Duel,Seen,P.X,P.Y);
+        else
+        {
+            Duel.Step(Seen);
+            for (int32 I=0;I<2;++I)
+                Paths[I].Advance(I,Duel,P.X,P.Y,Seen[I].Visible);
+        }
     }
     const double Progress=Duel.Left ? 1.-double(Duel.Left)/Duel.Duration : 0.;
     const bool Striking=Duel.Move==Action::Light || Duel.Move==Action::Heavy;
@@ -83,10 +115,12 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
     }
     DrawSentinel(0);
     DrawSentinel(1);
+    DrawCrown();
 }
 
 FVector AGroveWalker::EnemyLocation(int32 Index) const
 {
+    if (Boss.Active && !Index) return FVector(Crown::X,0,100*Relief::Height(Crown::X*.01,0)+145);
     const auto& Path=Paths[Index];
     return FVector(Path.X,Path.Y,100*Relief::Height(Path.X*.01,Path.Y*.01)+(Index?85.:110.));
 }
@@ -99,8 +133,9 @@ void AGroveWalker::DrawSentinel(int32 Index)
     const bool Warn=F.Mode==Phase::Windup;
     const bool Stunned=F.Mode==Phase::Stagger;
     const double Spin=Motion.Time*(Index?-3.:1.6);
-    const FVector Center=Anchor+FVector(0,0,Stunned?-58.:8*std::sin(Spin));
-    const double Core=F.Flash?.94:Warn?.78:.58;
+    const double Rise=Boss.Active?360.*Boss.Intro/Crown::Entrance:0.;
+    const FVector Center=Anchor-FVector(0,0,Rise)+FVector(0,0,Stunned?-58.:8*std::sin(Spin));
+    const double Core=(F.Flash?.94:Warn?.78:.58)*(Boss.Active?1.8:1.);
     for (int32 I=0;I<=Blades;++I)
     {
         auto* Piece=Sentinel[(Index?7:0)+I].Get();
@@ -126,11 +161,28 @@ void AGroveHUD::DrawHUD()
     const auto* Player=Cast<AGroveWalker>(GetOwningPawn());
     if (!Player || !Canvas) return;
     const State& S=Player->Duel;
+    const auto& Boss=Player->Boss;
+    if (Boss.Active)
+    {
+        const auto& F=S.Foes[0];
+        const auto Cue=!S.Life ? TEXT("Fallen  |  R to retry the Crown") :
+            !F.Enemy ? TEXT("The Cinder Crown has fallen  |  R to replay") :
+            Boss.Intro ? TEXT("THE CINDER CROWN") :
+            Boss.Shift ? TEXT("Crown fractured  |  Two eruptions per cast") :
+            Boss.Warning ? TEXT("Leave the marked ground!") :
+            Boss.Echo ? TEXT("Second strike incoming") :
+            F.Mode==Phase::Windup ? (F.Delay<=13 ? TEXT("PARRY NOW") : TEXT("Blades rising")) :
+            F.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") : TEXT("Close in and strike");
+        DrawText(FString::Printf(TEXT("Health %d/5   Stamina %d   Cinder Crown %d/%d   Phase %d"),
+            S.Life,S.Energy,F.Enemy,Crown::MaxHealth,Boss.Enraged?2:1),FLinearColor::White,30,30,nullptr,1.3f);
+        DrawText(Cue,Boss.Warning?FLinearColor::Red:FLinearColor::Yellow,30,60,nullptr,1.35f);
+        return;
+    }
     const Foe& A=S.Foes[0];
     const Foe& B=S.Foes[1];
     const Foe* Threat=A.Mode==Phase::Windup?&A:B.Mode==Phase::Windup?&B:nullptr;
     const auto Status=!S.Life ? TEXT("Fallen  |  R to retry") :
-        S.Ended() ? TEXT("Patrol broken  |  R to replay") :
+        S.Ended() ? TEXT("Patrol broken  |  Follow the arches uphill to the Crown") :
         Threat ? (Threat->Delay<=13 ? TEXT("PARRY NOW") :
             Threat==&A ? TEXT("Sentinel winding up") : TEXT("Skirmisher winding up")) :
         A.Mode==Phase::Stagger || B.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") :
@@ -146,4 +198,37 @@ void AGroveHUD::DrawHUD()
     DrawText(Status,FLinearColor::Yellow,30,60,nullptr,1.35f);
     DrawText(TEXT("J light   K heavy   Q parry   E dodge   Space jump"),FLinearColor::White,
         30,Canvas->SizeY-48,nullptr,1.15f);
+}
+
+void AGroveWalker::DrawCrown()
+{
+    const bool Alive=Boss.Active && Duel.Foes[0].Enemy>0;
+    const bool Beacon=!Boss.Active && Duel.Life && Duel.Ended();
+    const double Rise=360.*Boss.Intro/Crown::Entrance;
+    const FVector Center(Crown::X,0,100*Relief::Height(Crown::X*.01,0)+145-Rise);
+    for (int32 I=0;I<12;++I)
+    {
+        auto* Spike=Sentinel[12+I].Get();
+        Spike->SetVisibility(Alive || Beacon);
+        if (!Alive && !Beacon) continue;
+        const double A=I*PI/6+Motion.Time*(Boss.Enraged?1.6:.6);
+        const double Radius=Boss.Enraged?165.:116.;
+        const double Z=Beacon?220.:Boss.Shift?170.:108.;
+        const FVector Offset(std::cos(A)*Radius,std::sin(A)*Radius,Z+12*std::sin(3*A));
+        Spike->SetWorldLocationAndRotation(Center+Offset,FRotator(Boss.Enraged?50:75,A*180/PI,0));
+        Spike->SetWorldScale3D(FVector(I%2?1.1:1.65,.17,.17));
+    }
+    for (int32 I=0;I<24;++I)
+    {
+        auto* Mark=Sentinel[24+I].Get();
+        Mark->SetVisibility(Alive && (Boss.Warning || Boss.Eruption));
+        if (!Mark->IsVisible()) continue;
+        const double A=I*PI/12;
+        const double X=Boss.MarkX+Boss.Radius()*std::cos(A);
+        const double Y=Boss.MarkY+Boss.Radius()*std::sin(A);
+        const double Height=Boss.Eruption?Boss.Eruption*14.:12.+8.*std::sin(Motion.Time*17);
+        const double Z=100*Relief::Height(X*.01,Y*.01);
+        Mark->SetWorldLocationAndRotation(FVector(X,Y,Z+Height*.5+4),FRotator(0,A*180/PI,0));
+        Mark->SetWorldScale3D(FVector(.13,Boss.Radius()*.0027,Height*.01));
+    }
 }

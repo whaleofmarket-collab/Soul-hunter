@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "HunterPose.h"
 #include "Patrol.h"
+#include "CinderCrown.h"
 #include "GameFramework/HUD.h"
 #include "GroveMode.generated.h"
 
@@ -17,6 +18,7 @@ public:
     AGroveWalker();
     virtual void Tick(float DeltaSeconds) override;
     EmberDuel::State Duel;
+    EmberDuel::Crown Boss;
     virtual void BeginPlay() override;
 private:
     UPROPERTY()
@@ -31,6 +33,7 @@ private:
     void UpdateDuel(float Dt, APlayerController* PC, FVector Direction);
     void DrawSentinel(int32 Index);
     void ResetDuel();
+    void DrawCrown();
     void ApplyPose();
 };
 

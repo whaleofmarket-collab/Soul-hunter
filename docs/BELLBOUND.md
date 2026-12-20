@@ -325,3 +325,7 @@ The Unreal prototype adds a floating Sentinel on the central path, a combat HUD,
 ## Milestone 23 · Coordinated Unreal patrol
 
 The Sentinel and Skirmisher patrol, flank, alternate attack priority, delay the next strike after an evade and reset after losing sight. One shared player state advances at 60 Hz. Tests/Patrol.cpp covers movement, sight loss, attack spacing and both outcomes. All five standalone C++ tests and seven browser suites passed. Unreal compilation and in-editor testing remain pending. Verify the corridor limits, line traces and two-enemy HUD with unreal/Verify.ps1 and Play before expanding the encounter.
+
+## Milestone 24 · The Cinder Crown
+
+Added a stationary two-phase Unreal boss at the top of the central route, with a timed camera entrance, blade parries, marked eruptions and a boss retry. The phase transition occurs at half health. The combat scheduler reserves time for ground casts after a stagger so repeated counters cannot suppress them indefinitely. All six standalone C++ tests passed with undefined-behavior checks. UE compilation, camera and material visibility, actual collision traces and Play remain unverified. Run unreal/Verify.ps1 and follow the Unreal README. Browser gameplay is unchanged.

@@ -55,3 +55,13 @@ The encounter now starts with a six-blade Sentinel and a faster four-blade Skirm
 Only one enemy winds up at once. The HUD names the attacker and signals the last 13 ticks for Q. After a successful close dodge the next attack waits an extra quarter second. Use the HUD timing instead of repeating a fixed rhythm. A parry faces the threatening enemy and a heavy counter favors a staggered enemy within reach. Other strikes favor the nearest visible enemy. Defeat both to win. R resets the pair after a win or loss.
 
 Compile Tests/Patrol.cpp with C++17 to check the patrol independently. In Play, verify both blade counts, HUD updates, pillar occlusion, dodge timing and restart. The enemies are single-player procedural components with corridor steering. They do not use a navigation mesh.
+
+## Milestone 24 · The Cinder Crown
+
+After defeating both patrol enemies, walk uphill along the central arches toward the floating crown. Passing the last arch on the main path triggers a two-second entrance and restores health and stamina. The stationary boss rises from the ridge. Its spinning blades can be parried with Q. Counter with K during the stagger.
+
+Leave the copper circle before the stone spikes erupt. The attack checks your horizontal position, so jumping in place or parrying will not protect you. At 18 of 36 health the crown fractures and starts casting two faster eruptions. The second circle marks your new position. Keep moving until both have burst.
+
+Press R after a boss defeat to retry at the ridge. After victory R resets the whole encounter. The checkpoint lasts for the current Play session.
+
+Tests/Crown.cpp exercises the moving patrol, entrance, loss, retry, phase change, double cast and victory using the standalone simulation. In Play, check that the camera returns to its normal view, the copper markers follow the slope and the second cast moves to the hunter's new location.

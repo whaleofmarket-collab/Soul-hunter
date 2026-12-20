@@ -48,7 +48,7 @@ AGroveWalker::AGroveWalker()
         Parts.Add(Piece);
     });
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    for (int32 I=0; I<12; ++I)
+    for (int32 I=0; I<48; ++I)
     {
         auto* Piece=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Warden%d"),I));
         Piece->SetupAttachment(GetRootComponent());
@@ -69,9 +69,10 @@ void AGroveWalker::BeginPlay()
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Copper.M_Copper"))
     };
     for (int32 I=0; I<Sentinel.Num(); ++I)
-        if (auto* Mat=Palette[I==0 || I>7?1:2]) Sentinel[I]->SetMaterial(0,Mat);
+        if (auto* Mat=Palette[I==0 || (I>7 && I<12)?1:2]) Sentinel[I]->SetMaterial(0,Mat);
     DrawSentinel(0);
     DrawSentinel(1);
+    DrawCrown();
     int32 Index=0;
     HunterPose::Build(Motion,[&](auto,auto,double,double,HunterPose::Finish Finish){
         if (auto* Mat=Palette[static_cast<int>(Finish)]) Parts[Index]->SetMaterial(0,Mat);
@@ -108,7 +109,7 @@ void AGroveWalker::Tick(float DeltaSeconds)
         + Basis.GetUnitAxis(EAxis::Y)*(PC->IsInputKeyDown(EKeys::D)-PC->IsInputKeyDown(EKeys::A));
     UpdateDuel(DeltaSeconds,PC,Direction);
     ApplyPose();
-    if (Duel.Life && !Duel.Left && PC->WasInputKeyJustPressed(EKeys::SpaceBar)) Jump();
+    if (!Boss.Intro && Duel.Life && !Duel.Left && PC->WasInputKeyJustPressed(EKeys::SpaceBar)) Jump();
     if (PC->WasInputKeyJustReleased(EKeys::SpaceBar)) StopJumping();
     const FVector P = GetActorLocation();
     if (FMath::Max(FMath::Abs(P.X),FMath::Abs(P.Y)) > 6250 || P.Z < -1800)
