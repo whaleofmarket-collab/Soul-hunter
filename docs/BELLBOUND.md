@@ -321,3 +321,7 @@ Replaced the single cylinder with a 22-part procedural hunter, mantle and sheath
 ## Milestone 22 · Unreal Sentinel duel
 
 The Unreal prototype adds a floating Sentinel on the central path, a combat HUD, light chains, heavy counters, stamina, parry, directional dodge and R to retry. The hunter now has 23 primitive parts including the weapon. Standalone C++ tests cover combat timing, occlusion flags, stamina, both outcomes and pose bounds. UE compilation and in-engine play remain unverified. In particular check collision traces against pillars, movement during dodges, the weapon arc and HUD timing. The browser build is unchanged.
+
+## Milestone 23 · Coordinated Unreal patrol
+
+The Sentinel and Skirmisher patrol, flank, alternate attack priority, delay the next strike after an evade and reset after losing sight. One shared player state advances at 60 Hz. Tests/Patrol.cpp covers movement, sight loss, attack spacing and both outcomes. All five standalone C++ tests and seven browser suites passed. Unreal compilation and in-editor testing remain pending. Verify the corridor limits, line traces and two-enemy HUD with unreal/Verify.ps1 and Play before expanding the encounter.

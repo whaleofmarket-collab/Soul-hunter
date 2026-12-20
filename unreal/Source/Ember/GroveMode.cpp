@@ -48,7 +48,7 @@ AGroveWalker::AGroveWalker()
         Parts.Add(Piece);
     });
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
-    for (int32 I=0; I<7; ++I)
+    for (int32 I=0; I<12; ++I)
     {
         auto* Piece=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Warden%d"),I));
         Piece->SetupAttachment(GetRootComponent());
@@ -69,9 +69,9 @@ void AGroveWalker::BeginPlay()
         LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Copper.M_Copper"))
     };
     for (int32 I=0; I<Sentinel.Num(); ++I)
-        if (auto* Mat=Palette[I==0?1:2]) Sentinel[I]->SetMaterial(0,Mat);
-    Anchor=FVector(-1300,0,100*Relief::Height(-13,0)+110);
-    DrawSentinel();
+        if (auto* Mat=Palette[I==0 || I>7?1:2]) Sentinel[I]->SetMaterial(0,Mat);
+    DrawSentinel(0);
+    DrawSentinel(1);
     int32 Index=0;
     HunterPose::Build(Motion,[&](auto,auto,double,double,HunterPose::Finish Finish){
         if (auto* Mat=Palette[static_cast<int>(Finish)]) Parts[Index]->SetMaterial(0,Mat);

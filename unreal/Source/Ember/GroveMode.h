@@ -3,7 +3,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "HunterPose.h"
-#include "Duel.h"
+#include "Patrol.h"
 #include "GameFramework/HUD.h"
 #include "GroveMode.generated.h"
 
@@ -25,10 +25,11 @@ private:
     TArray<TObjectPtr<UStaticMeshComponent>> Sentinel;
     HunterPose::Motion Motion;
     double Accumulator=0;
-    FVector Anchor=FVector::ZeroVector;
+    EmberDuel::Patrol Paths[2]={{-1300,-70},{-930,135}};
+    FVector EnemyLocation(int32 Index) const;
     FVector DodgeDirection=FVector::ZeroVector;
     void UpdateDuel(float Dt, APlayerController* PC, FVector Direction);
-    void DrawSentinel();
+    void DrawSentinel(int32 Index);
     void ResetDuel();
     void ApplyPose();
 };

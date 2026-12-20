@@ -13,12 +13,14 @@ void AGroveWalker::ResetDuel()
 {
     Duel=State{};
     Accumulator=0;
-    Anchor=FVector(-1300,0,100*Relief::Height(-13,0)+110);
+    Paths[0]={-1300,-70};
+    Paths[1]={-930,135};
     SetActorLocation(FVector(-2600,0,100*Relief::Height(-26,0)+120));
     GetCharacterMovement()->StopMovementImmediately();
     SetActorRotation(FRotator::ZeroRotator);
     if (GetController()) GetController()->SetControlRotation(FRotator(-10,0,0));
-    DrawSentinel();
+    DrawSentinel(0);
+    DrawSentinel(1);
 }
 
 void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
@@ -38,24 +40,28 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
     // Stay on the central path. A pillar between the fighters blocks both strikes.
     FCollisionQueryParams Params;
     Params.AddIgnoredActor(this);
-    const bool Visible=!GetWorld()->LineTraceTestByChannel(P,Anchor,ECC_Visibility,Params);
+
     Accumulator+=FMath::Min(double(Dt),.15);
     while (Accumulator>=1./60.)
     {
         Accumulator-=1./60.;
-        const FVector Delta=Anchor-P;
-        const double Range=Delta.Size();
-        if (Visible && Duel.Left && Duel.Move!=Action::Dodge && Range<340)
-            SetActorRotation(FRotator(0,Delta.Rotation().Yaw,0));
-        const bool Facing=FVector::DotProduct(Delta.GetSafeNormal2D(),GetActorForwardVector())>.25;
-        Duel.Step(Range,Visible,Facing);
-        if (!Duel.Ended() && Duel.Mode==Phase::Pursue && Visible)
+        Contact Seen[2];
+        FVector Delta[2];
+        for (int32 I=0;I<2;++I)
         {
-            Anchor-=Delta.GetSafeNormal2D()*4.6;
-            Anchor.X=FMath::Clamp(Anchor.X,-3600.,4000.);
-            Anchor.Y=FMath::Clamp(Anchor.Y,-180.,180.);
-            Anchor.Z=110+100*Relief::Height(Anchor.X*.01,Anchor.Y*.01);
+            const FVector Location=EnemyLocation(I);
+            Delta[I]=Location-P;
+            Seen[I]={Delta[I].Size(),Duel.Foes[I].Enemy>0 &&
+                !GetWorld()->LineTraceTestByChannel(P,Location,ECC_Visibility,Params),false};
         }
+        const int32 Focus=Duel.Target(Seen);
+        if (Seen[Focus].Visible && Duel.Left && Duel.Move!=Action::Dodge && Seen[Focus].Range<340)
+            SetActorRotation(FRotator(0,Delta[Focus].Rotation().Yaw,0));
+        for (int32 I=0;I<2;++I)
+            Seen[I].Facing=FVector::DotProduct(Delta[I].GetSafeNormal2D(),GetActorForwardVector())>.25;
+        Duel.Step(Seen);
+        for (int32 I=0;I<2;++I)
+            Paths[I].Advance(I,Duel,P.X,P.Y,Seen[I].Visible);
     }
     const double Progress=Duel.Left ? 1.-double(Duel.Left)/Duel.Duration : 0.;
     const bool Striking=Duel.Move==Action::Light || Duel.Move==Action::Heavy;
@@ -75,32 +81,42 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
         Movement->MaxWalkSpeed=Duel.Left ? 190 : PC->IsInputKeyDown(EKeys::LeftShift) ? 920 : 510;
         AddMovementInput(Direction.GetClampedToMaxSize(1.));
     }
-    DrawSentinel();
+    DrawSentinel(0);
+    DrawSentinel(1);
 }
 
-void AGroveWalker::DrawSentinel()
+FVector AGroveWalker::EnemyLocation(int32 Index) const
 {
-    const bool Warn=Duel.Mode==Phase::Windup;
-    const bool Stunned=Duel.Mode==Phase::Stagger;
-    const double Spin=Motion.Time*1.6;
+    const auto& Path=Paths[Index];
+    return FVector(Path.X,Path.Y,100*Relief::Height(Path.X*.01,Path.Y*.01)+(Index?85.:110.));
+}
+
+void AGroveWalker::DrawSentinel(int32 Index)
+{
+    const auto& F=Duel.Foes[Index];
+    const FVector Anchor=EnemyLocation(Index);
+    const int32 Blades=Index?4:6;
+    const bool Warn=F.Mode==Phase::Windup;
+    const bool Stunned=F.Mode==Phase::Stagger;
+    const double Spin=Motion.Time*(Index?-3.:1.6);
     const FVector Center=Anchor+FVector(0,0,Stunned?-58.:8*std::sin(Spin));
-    const double Core=Duel.Flash?.94:Warn?.78:.58;
-    for (int32 I=0;I<Sentinel.Num();++I)
+    const double Core=F.Flash?.94:Warn?.78:.58;
+    for (int32 I=0;I<=Blades;++I)
     {
-        auto* Piece=Sentinel[I].Get();
-        Piece->SetVisibility(Duel.Enemy>0);
-        if (!Duel.Enemy) continue;
+        auto* Piece=Sentinel[(Index?7:0)+I].Get();
+        Piece->SetVisibility(F.Enemy>0);
+        if (!F.Enemy) continue;
         if (!I)
         {
             Piece->SetWorldLocationAndRotation(Center,FRotator(45,Spin*42,45));
-            Piece->SetWorldScale3D(FVector(Core));
+            Piece->SetWorldScale3D(FVector(Core*(Index?.7:1.)));
             continue;
         }
-        const double Angle=Spin+(I-1)*PI/3;
-        const double Radius=Duel.Burst ? 65.+120.*Duel.Burst/10. : Warn?60.+Duel.Delay:Stunned?38.:65.;
+        const double Angle=Spin+(I-1)*2*PI/Blades;
+        const double Radius=F.Burst ? 65.+120.*F.Burst/10. : Warn?60.+F.Delay:Stunned?38.:65.;
         const FVector Offset(std::cos(Angle)*Radius,std::sin(Angle)*Radius,(I%2?1:-1)*15.);
-        Piece->SetWorldLocationAndRotation(Center+Offset,FRotator((Warn || Duel.Burst)?0:60,Angle*180/PI,0));
-        Piece->SetWorldScale3D(FVector((Warn || Duel.Burst)?.9:.56,.11,.11));
+        Piece->SetWorldLocationAndRotation(Center+Offset,FRotator((Warn || F.Burst)?0:60,Angle*180/PI,0));
+        Piece->SetWorldScale3D(FVector((Warn || F.Burst)?.9:.56,.11,.11));
     }
 }
 
@@ -110,13 +126,18 @@ void AGroveHUD::DrawHUD()
     const auto* Player=Cast<AGroveWalker>(GetOwningPawn());
     if (!Player || !Canvas) return;
     const State& S=Player->Duel;
+    const Foe& A=S.Foes[0];
+    const Foe& B=S.Foes[1];
+    const Foe* Threat=A.Mode==Phase::Windup?&A:B.Mode==Phase::Windup?&B:nullptr;
     const auto Status=!S.Life ? TEXT("Fallen  |  R to retry") :
-        !S.Enemy ? TEXT("Sentinel broken  |  R to replay") :
-        S.Mode==Phase::Watch ? TEXT("Approach the floating sentinel") :
-        S.Mode==Phase::Windup ? (S.Delay<=13 ? TEXT("PARRY NOW") : TEXT("Strike incoming")) :
-        S.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") :
-        S.Mode==Phase::Recover ? TEXT("Recovering") : TEXT("Hunting");
-    DrawText(FString::Printf(TEXT("Health %d/5     Stamina %d     Sentinel %d/18"),S.Life,S.Energy,S.Enemy),
+        S.Ended() ? TEXT("Patrol broken  |  R to replay") :
+        Threat ? (Threat->Delay<=13 ? TEXT("PARRY NOW") :
+            Threat==&A ? TEXT("Sentinel winding up") : TEXT("Skirmisher winding up")) :
+        A.Mode==Phase::Stagger || B.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") :
+        A.Mode==Phase::Watch && B.Mode==Phase::Watch ? TEXT("Approach the patrol") :
+        S.Feint ? TEXT("Delayed attack next") : TEXT("Hunting");
+    DrawText(FString::Printf(TEXT("Health %d/5     Stamina %d     Sentinel %d/18     Skirmisher %d/8"),
+        S.Life,S.Energy,A.Enemy,B.Enemy),
         S.Hurt?FLinearColor::Red:FLinearColor::White,30,30,nullptr,1.3f);
     if (S.Move==Action::Light)
         DrawText(FString::Printf(TEXT("Combo %d / 3"),S.Chain),FLinearColor::White,30,90,nullptr,1.1f);

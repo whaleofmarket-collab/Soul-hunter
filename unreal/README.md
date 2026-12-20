@@ -47,3 +47,11 @@ Run Verify.ps1, open Ember.uproject, press Play and walk up the central path to 
 Attacks automatically turn toward the Sentinel at close range. Stone pillars block hits. Stamina regenerates after 0.7 seconds without spending. The floating enemy and weapon are procedural prototypes. Test movement, line traces, input timing and HUD placement in the editor.
 
 From this directory compile Tests/Duel.cpp with a C++17 compiler and run the executable to test combat rules without Unreal.
+
+## Milestone 23 · Paired patrol
+
+The encounter now starts with a six-blade Sentinel and a faster four-blade Skirmisher patrolling the central ruins. Approach along the path. Their patrol and pursuit stay inside the central corridor. They return to patrol after two seconds without sight during pursuit. The Skirmisher circles to the side while the Sentinel prepares a strike.
+
+Only one enemy winds up at once. The HUD names the attacker and signals the last 13 ticks for Q. After a successful close dodge the next attack waits an extra quarter second. Use the HUD timing instead of repeating a fixed rhythm. A parry faces the threatening enemy and a heavy counter favors a staggered enemy within reach. Other strikes favor the nearest visible enemy. Defeat both to win. R resets the pair after a win or loss.
+
+Compile Tests/Patrol.cpp with C++17 to check the patrol independently. In Play, verify both blade counts, HUD updates, pillar occlusion, dodge timing and restart. The enemies are single-player procedural components with corridor steering. They do not use a navigation mesh.
