@@ -89,8 +89,16 @@ namespace EmberAudio
         }
         void Render(std::int16_t* Out,int Frames)
         {
+            // Rebuild at block boundaries and musical beats, keeping slot order
+            // stable because noise voices share one deterministic random stream.
+            std::array<Voice*,32> Active;
+            int Count=0;
             for (int I=0;I<Frames;++I){
-                if (!Remaining) Pulse();
+                if (I==0 || !Remaining){
+                    if (!Remaining) Pulse();
+                    Count=0;
+                    for (Voice& V:Voices) if (V.Age<V.Length) Active[Count++]=&V;
+                }
                 --Remaining;
                 Clock+=1./Rate;
                 Level+=((Mood==Scene::Rest?.32:1.)-Level)*.0004;
@@ -98,7 +106,9 @@ namespace EmberAudio
                 WindR+=.04*(Noise()-WindR);
                 const double Breeze=.115+.055*std::sin(Clock*.73);
                 double L=WindL*Breeze,R=WindR*Breeze;
-                for (Voice& V:Voices) if (V.Age<V.Length){
+                for (int J=0;J<Count;++J){
+                    Voice& V=*Active[J];
+                    if (V.Age>=V.Length) continue;
                     const double Value=Sample(V);
                     L+=Value*V.Left;
                     R+=Value*V.Right;

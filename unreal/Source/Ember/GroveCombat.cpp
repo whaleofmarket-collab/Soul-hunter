@@ -76,17 +76,27 @@ void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
     FCollisionQueryParams Params;
     Params.AddIgnoredActor(this);
 
-    Accumulator+=FMath::Min(double(Dt),.15);
-    while (Accumulator>=1./60.)
+    Accumulator=Duel.Ended()?0.:Accumulator+FMath::Min(double(Dt),.15);
+    while (!Duel.Ended() && Accumulator>=1./60.)
     {
         Accumulator-=1./60.;
         Contact Seen[2];
         FVector Delta[2];
         for (int32 I=0;I<2;++I)
         {
+            const auto& FoeState=Duel.Foes[I];
+            if (!FoeState.Enemy)
+            {
+                Delta[I]=FVector::ZeroVector;
+                Seen[I]={0,false,false};
+                continue;
+            }
             const FVector Location=EnemyLocation(I);
             Delta[I]=Location-P;
-            Seen[I]={Delta[I].Size(),Duel.Foes[I].Enemy>0 &&
+            const double Range=Delta[I].Size();
+            // Idle patrols cannot react beyond aggro range. The Crown casts farther.
+            const bool Trace=Boss.Active || FoeState.Mode!=Phase::Watch || Range<900;
+            Seen[I]={Range,Trace &&
                 !GetWorld()->LineTraceTestByChannel(P,Location,ECC_Visibility,Params),false};
         }
         const int32 Focus=Duel.Target(Seen);
@@ -222,13 +232,23 @@ void AGroveWalker::DrawCrown()
 {
     const bool Alive=Boss.Active && Duel.Foes[0].Enemy>0;
     const bool Beacon=!Boss.Active && Quest.Ready() && Duel.Life && Duel.Ended();
+    const bool ShowRing=Alive && (Boss.Warning || Boss.Eruption);
+    if (SpikesVisible!=(Alive || Beacon))
+    {
+        SpikesVisible=Alive || Beacon;
+        for (int32 I=12;I<24;++I) Sentinel[I]->SetVisibility(SpikesVisible);
+    }
+    if (RingVisible!=ShowRing)
+    {
+        RingVisible=ShowRing;
+        for (int32 I=24;I<48;++I) Sentinel[I]->SetVisibility(RingVisible);
+    }
+    if (!SpikesVisible) return;
     const double Rise=360.*Boss.Intro/Crown::Entrance;
     const FVector Center(Crown::X,0,100*Relief::Height(Crown::X*.01,0)+145-Rise);
     for (int32 I=0;I<12;++I)
     {
         auto* Spike=Sentinel[12+I].Get();
-        Spike->SetVisibility(Alive || Beacon);
-        if (!Alive && !Beacon) continue;
         const double A=I*PI/6+Motion.Time*(Boss.Enraged?1.6:.6);
         const double Radius=Boss.Enraged?165.:116.;
         const double Z=Beacon?220.:Boss.Shift?170.:108.;
@@ -236,15 +256,14 @@ void AGroveWalker::DrawCrown()
         Spike->SetWorldLocationAndRotation(Center+Offset,FRotator(Boss.Enraged?50:75,A*180/PI,0));
         Spike->SetWorldScale3D(FVector(I%2?1.1:1.65,.17,.17));
     }
+    if (!RingVisible) return;
+    const double Height=Boss.Eruption?Boss.Eruption*14.:12.+8.*std::sin(Motion.Time*17);
     for (int32 I=0;I<24;++I)
     {
         auto* Mark=Sentinel[24+I].Get();
-        Mark->SetVisibility(Alive && (Boss.Warning || Boss.Eruption));
-        if (!Mark->IsVisible()) continue;
         const double A=I*PI/12;
         const double X=Boss.MarkX+Boss.Radius()*std::cos(A);
         const double Y=Boss.MarkY+Boss.Radius()*std::sin(A);
-        const double Height=Boss.Eruption?Boss.Eruption*14.:12.+8.*std::sin(Motion.Time*17);
         const double Z=100*Relief::Height(X*.01,Y*.01);
         Mark->SetWorldLocationAndRotation(FVector(X,Y,Z+Height*.5+4),FRotator(0,A*180/PI,0));
         Mark->SetWorldScale3D(FVector(.13,Boss.Radius()*.0027,Height*.01));

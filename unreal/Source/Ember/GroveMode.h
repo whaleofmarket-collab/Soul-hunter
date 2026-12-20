@@ -65,6 +65,7 @@ private:
     void UpdateDuel(float Dt, APlayerController* PC, FVector Direction);
     void DrawSentinel(int32 Index);
     void ResetDuel();
+    bool SpikesVisible=true, RingVisible=true; // Mesh components start visible.
     void DrawCrown();
     void ApplyPose();
 };

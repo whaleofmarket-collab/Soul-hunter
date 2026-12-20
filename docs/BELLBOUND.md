@@ -341,3 +341,7 @@ The Unreal route now requires Mara's quest between the patrol and the ridge. Rel
 ## Milestone 27 · Adaptive stereo score
 
 The Unreal prototype streams original synthesized music and combat cues. M toggles mute. The score and gameplay event routing are separately testable in Tests/Score.cpp and Tests/Soundtrack.cpp. All ten C++ tests and seven browser scripts passed. The offline preview uses scripted timing. UE compilation, stream playback, real latency and performance remain unverified. Browser sound is unchanged.
+
+## Milestone 28 · Unreal performance pass
+
+Added a standalone terrain and audio benchmark. Terrain samples use a three-row cache. Mesh arrays reserve exact counts and release temporary storage after section creation. Distant middle canopy tiers are culled at 45 m. Idle patrols skip out-of-range sight queries, inactive boss pieces avoid redundant visibility writes, and muted audio suspends synthesis. Ten C++ tests and seven browser scripts passed. Offline results and pending Unreal hardware checks are in unreal/README.md. No in-engine frame rate, GPU or memory claim is established.

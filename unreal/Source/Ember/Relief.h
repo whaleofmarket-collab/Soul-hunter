@@ -13,6 +13,29 @@ namespace Relief
         return .085 * X + .42 * std::sin(.26 * X) * std::cos(.29 * Y)
             - 1.15 * std::exp(-Bank * Bank) + 4.0 * (1.0 + std::tanh(Ridge));
     }
+    constexpr int GridWidth=2*Half+1;
+    constexpr int PointCount=GridWidth*GridWidth;
+    constexpr int IndexCount=6*(GridWidth-1)*(GridWidth-1);
+
+    // Keep a one-sample halo so edge normals match interior central differences.
+    template<class Emit>
+    void Vertices(Emit Add)
+    {
+        double Rows[3][GridWidth+2];
+        for (int Row=0;Row<GridWidth+2;++Row)
+        {
+            double* Next=Rows[Row%3];
+            for(int I=0;I<GridWidth+2;++I)
+                Next[I]=Height(I-Half-1,Row-Half-1);
+            if(Row<2) continue;
+            const double* Center=Rows[(Row+2)%3];
+            const double* Previous=Rows[(Row+1)%3];
+            for(int I=1;I<=GridWidth;++I)
+                Add(I-Half-1,Row-Half-2,Center[I],(Center[I+1]-Center[I-1])*.5,
+                    (Next[I]-Previous[I])*.5);
+        }
+    }
+
     template<class Emit>
     void Triangles(Emit Add)
     {

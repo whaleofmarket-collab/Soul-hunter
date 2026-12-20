@@ -35,5 +35,12 @@ int main(int argc,char** argv)
     A.Play(Cue::Hit,100,.5,.5,-1.);
     B.Play(Cue::Hit,100,.5,.5,1.);
     assert(A.Voices[0].Right==0 && B.Voices[0].Left==0);
+    // Buffer boundaries must not alter musical timing, voice lifetime or random order.
+    Score Large,Small;
+    Large.Mood=Small.Mood=Scene::Fury;
+    std::array<std::int16_t,24000> Whole{},Pieces{};
+    Large.Render(Whole.data(),12000);
+    for(int I=0;I<12000;I+=240) Small.Render(Pieces.data()+2*I,240);
+    assert(Whole==Pieces);
     std::cout<<"30 seconds of stereo audio, headroom and pan checks passed\n";
 }

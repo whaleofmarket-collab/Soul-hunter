@@ -21,7 +21,16 @@ void AGroveWalker::UpdateSound(float Dt,APlayerController* PC)
     if (PC->WasInputKeyJustPressed(EKeys::M))
     {
         Muted=!Muted;
-        Output->SetVolumeMultiplier(Muted?0.f:1.f);
+        Output->Stop();
+        Stream->ResetAudio();
+        Music.Mix=EmberAudio::Score{};
+    }
+    if (Muted)
+    {
+        Music.Last=Duel;
+        Music.Previous=Boss;
+        Music.Seals=Quest.Seals;
+        return;
     }
     const FVector Origin=GetActorLocation();
     const FVector Right=FRotationMatrix(FRotator(0,PC->GetControlRotation().Yaw,0)).GetUnitAxis(EAxis::Y);
@@ -43,7 +52,7 @@ void AGroveWalker::UpdateSound(float Dt,APlayerController* PC)
         Music.Mix.Render(Samples,Frames);
         Stream->QueueAudio(reinterpret_cast<const uint8*>(Samples),sizeof(Samples));
     }
-    if (!Muted && !Output->IsPlaying()) Output->Play();
+    if (!Output->IsPlaying()) Output->Play();
 }
 
 void AGroveWalker::EndPlay(const EEndPlayReason::Type Reason)

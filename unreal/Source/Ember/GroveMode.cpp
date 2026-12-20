@@ -163,18 +163,25 @@ void AGroveMode::InitGame(const FString& MapName, const FString& Options, FStrin
     TArray<int32> Indices;
     TArray<FProcMeshTangent> Tangents;
     using namespace Relief;
-    for (int Y=-Half; Y<=Half; ++Y)
-        for (int X=-Half; X<=Half; ++X)
-        {
-            Points.Emplace(100*X,100*Y,100*Height(X,Y));
-            UV.Emplace(X*.4,Y*.4);
-            const double SlopeX = (Height(X+1,Y)-Height(X-1,Y))*.5;
-            const double SlopeY = (Height(X,Y+1)-Height(X,Y-1))*.5;
-            Normals.Add(FVector(-SlopeX,-SlopeY,1).GetSafeNormal());
-            Tangents.Emplace(FVector(1,0,SlopeX).GetSafeNormal(),false);
-        }
+    Points.Reserve(PointCount);
+    Normals.Reserve(PointCount);
+    UV.Reserve(PointCount);
+    Tangents.Reserve(PointCount);
+    Indices.Reserve(IndexCount);
+    Vertices([&](int X,int Y,double Z,double SlopeX,double SlopeY){
+        Points.Emplace(100*X,100*Y,100*Z);
+        UV.Emplace(X*.4,Y*.4);
+        Normals.Add(FVector(-SlopeX,-SlopeY,1).GetSafeNormal());
+        Tangents.Emplace(FVector(1,0,SlopeX).GetSafeNormal(),false);
+    });
     Triangles([&](int A,int B,int C){ Indices.Add(A);Indices.Add(B);Indices.Add(C); });
     Ground->CreateMeshSection(0,Points,Indices,Normals,UV,TArray<FColor>(),Tangents,true);
+    // CreateMeshSection has copied the data. Release scratch buffers before scattering trees.
+    Points.Empty();
+    Normals.Empty();
+    Tangents.Empty();
+    UV.Empty();
+    Indices.Empty();
     if (auto* Mat = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_LoamV2.M_LoamV2")))
         Ground->SetMaterial(0,Mat);
 
@@ -199,19 +206,24 @@ void AGroveMode::InitGame(const FString& MapName, const FString& Options, FStrin
         if (X%18==0) Block(X,0,Z+5.4,1.55,7.6,.8);
     }
     // Share geometry across the grove. Only trunks obstruct the walker.
-    auto Batch = [&](const TCHAR* Shape, const TCHAR* Surface, bool Solid){
+    auto Batch = [&](const TCHAR* Shape, const TCHAR* Surface, bool Solid, int32 Cull=0){
         auto* Group = NewObject<UInstancedStaticMeshComponent>(Land);
         Group->SetupAttachment(Ground);
         Group->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Shape));
         if (auto* Finish = LoadObject<UMaterialInterface>(nullptr,Surface))
             Group->SetMaterial(0,Finish);
         Group->SetCollisionProfileName(Solid ? TEXT("BlockAll") : TEXT("NoCollision"));
+        if (Cull) Group->SetCullDistances(0,Cull);
         Group->RegisterComponent();
         return Group;
     };
     auto* Bark = Batch(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), TEXT("/Game/Generated/M_Bark.M_Bark"), true);
     auto* Pine = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Pine.M_Pine"), false);
     auto* Russet = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Russet.M_Russet"), false);
+    // Only the overlapping middle tier drops out beyond 45 metres.
+    // Upper and lower crowns, silhouettes and trunk collision remain intact.
+    auto* PineDetail = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Pine.M_Pine"), false,4500);
+    auto* RussetDetail = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Russet.M_Russet"), false,4500);
     Woodland::Scatter([&](double X,double Y,double Z,double H,bool Red){
         auto Place = [&](UInstancedStaticMeshComponent* Group,double Base,double Width,double Size){
             const FVector Center(X,Y,Z+Base+Size*.5);
@@ -219,7 +231,7 @@ void AGroveMode::InitGame(const FString& MapName, const FString& Options, FStrin
         };
         Place(Bark,-.65,H*.055,H*.87+.65);
         for (int Tier=0; Tier<3; ++Tier)
-            Place(Red ? Russet : Pine,H*(.27+.16*Tier),H*(.43-.08*Tier),H*.41);
+            Place(Tier==1 ? (Red?RussetDetail:PineDetail) : (Red?Russet:Pine),H*(.27+.16*Tier),H*(.43-.08*Tier),H*.41);
     });
     // Keep the center of each site open for interaction.
     auto* Stones = Batch(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"),TEXT("/Game/Generated/M_Slate.M_Slate"),false);

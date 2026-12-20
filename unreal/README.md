@@ -106,3 +106,18 @@ Run the following from the unreal directory to render a scripted 30-second previ
     ffmpeg -f s16le -ar 24000 -ac 2 -i preview.pcm -af "afade=t=out:st=28:d=2" -b:a 160k preview.mp3
 
 Tests/Soundtrack.cpp checks event routing and direction. In Play, listen for side changes as you turn, warning synchronization, phase transitions, mute recovery and clean shutdown. The game thread fills a procedural stream targeting 80 ms of audio ahead. Profile under load for underruns and cue delay before tuning the buffer.
+
+## Milestone 28 · Performance checks
+
+Run these commands from the unreal directory with GCC or Clang. Each executable prints the median of 11 batches. LEGACY switches only the terrain algorithm. For the original audio baseline, compile the same benchmark with LEGACY against the headers from commit 27dd07f.
+
+    g++ -std=c++17 -O3 -DLEGACY Benchmarks/FrameCosts.cpp -o baseline
+    g++ -std=c++17 -O3 Benchmarks/FrameCosts.cpp -o current
+    ./baseline
+    ./current
+
+The grid benchmark evaluates heights and central differences for 16,641 vertices. Rolling three padded rows reduces height calls from 83,205 to 17,161. The test in Tests/Relief.cpp compares every output against the original. Median of three runs here with GCC 14.2 at -O3 was 2.85 ms before and 0.78 ms after. This is a startup computation and excludes Unreal mesh upload and collision cooking.
+
+The audio benchmark measures 240 stereo frames per refill in the second boss phase. Timing ranges overlapped. The 30-second test output matched the old binary exactly. Muting suspends synthesis and unmuting restarts the music in the current scene.
+
+Editor checks still needed on the target PC include frame and GPU timings, peak memory during initialization, visible transitions at the 45 m tree detail cutoff, patrol detection, boss markers and repeated mute toggles. The cutoff affects only the middle foliage cone. Trunk collision remains active.
