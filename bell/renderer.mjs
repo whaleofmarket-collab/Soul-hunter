@@ -1,7 +1,7 @@
 import {lands,wind,sheltered} from './sim.mjs';
 
 // Simulation state is read only. The renderer owns the surface and its resources.
-export function createRenderer(canvas,{cache=true}={}){
+export function createRenderer(canvas,{cache=true,atmosphere=null}={}){
   const c=canvas.getContext('2d');
 const mint='#99ffdf', gold='#ffda91', red='#ff765d';
   const images=lands.map(l=>{
@@ -138,7 +138,8 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
         paintLandscape(layer.getContext('2d'),img);
         active=img;
       }
-      c.drawImage(layer,0,0);
+      if(atmosphere && atmosphere(layer,s)) c.clearRect(0,0,960,540);
+      else c.drawImage(layer,0,0);
     } else paintLandscape(c,img);
     if(s.level){
       const gust=wind(s);

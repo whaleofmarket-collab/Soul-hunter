@@ -97,3 +97,24 @@ produced 3,199 frames per configuration with matching final states.
 The game uses the cache by default. Both cached cases had fewer long
 intervals in this run. The JS draw mean increased slightly. There is no
 demonstrated Rust speedup for this workload or hardware power measurement.
+
+## Milestone 7 — WebGL2 landscape preview
+
+Open [Bellbound with atmosphere](../bell.html?renderer=webgl2) on the HTTP
+server. The foreground stays on Canvas 2D for readable controls and combat
+telegraphs. A second surface behind it shades the cached landscape with
+drifting mist, a hunter glow and light shafts. Salt dust follows the wind
+phase and the Saint's charge increases the light. The texture is uploaded
+once per act change. The default URL still uses one Canvas surface.
+
+Inspect canvas[data-renderer] for webgl2 or canvas. Without WebGL2, on shader
+initialization failure or after context loss, the foreground draws the full
+cached scene. Reload to try WebGL2 again. The milestone 6 profiler compares
+the two Canvas paths only. Its numbers predate the sprite grid fix.
+
+The wolf and hyena sheets now use explicit three-column, four-row grids.
+Gutter detection had combined multiple poses into one visible actor.
+Chromium checks covered both 12-pose sheets, a missing WebGL2 context,
+forced context loss and touch pause/resume. Hardware GPU, mobile thermal
+and battery performance remain unmeasured. Next compare the preview with
+the one-surface renderer on physical devices before changing the default.

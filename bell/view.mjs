@@ -7,7 +7,16 @@ loadCombat().then(backend=>{
 });
 import {start, tick, step} from './sim.mjs';
 const $=q=>document.querySelector(q);
-const {draw}=createRenderer($('canvas'));
+const surface=$('canvas');
+surface.dataset.renderer='canvas';
+let atmosphere=null;
+if(new URLSearchParams(location.search).get('renderer')==='webgl2'){
+  try {
+    const {createAtmosphere}=await import('./atmosphere.mjs');
+    atmosphere=createAtmosphere(surface);
+  } catch(error){ console.warn('Using Canvas landscape',error); }
+}
+const {draw}=createRenderer(surface,{atmosphere});
 let s=start(), running=false, parry=false, clock=0, last=0;
 const held=new Set();
 function menu(title,body,button){

@@ -55,9 +55,12 @@ window.G = window.G || {};
       standFirst: false,
       muzzle: null
     },
-    wolf: { sheet: 'wolf_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
+    // The paws touch adjacent poses. Color gutters can merge an entire row.
+    wolf: { sheet: 'wolf_sheet.jpg', layout: 'grid', grid: { cols: 3, rows: 4 },
+      cells: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2],[0,3],[1,3],[2,3]], muzzleFrom: 1, muzzle: 'auto' },
     boar: { sheet: 'boar_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
-    hyena: { sheet: 'hyena_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
+    hyena: { sheet: 'hyena_sheet.jpg', layout: 'grid', grid: { cols: 3, rows: 4 },
+      cells: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2],[0,3],[1,3],[2,3]], muzzleFrom: 1, muzzle: 'auto' },
     vulture: { sheet: 'vulture_sheet.jpg', order: 'poses', hang: 'head', keep: 6, standFirst: false, muzzle: null },
     scarab: { sheet: 'scarab_sheet.jpg', order: 'poses', hang: 'head', keep: 6, standFirst: false, muzzle: null },
     shade: { sheet: 'shade_sheet.jpg', order: 'poses', muzzleFrom: 1, muzzle: 'auto' },
