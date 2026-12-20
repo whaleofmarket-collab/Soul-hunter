@@ -82,7 +82,7 @@ async function run(){
   console.table(results);
   document.body.dataset.status='passed';
 }
-run().catch(error=>{
+(new URLSearchParams(location.search).has('graphics') ? import('./compare.mjs').then(m=>m.compare()) : run()).catch(error=>{
   output.textContent=String(error);
   document.body.dataset.status='failed';
 });

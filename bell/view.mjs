@@ -20,7 +20,12 @@ $("#scene").href="bell.html"+(params.size?"?"+params:"");
 if(mode==='webgl2' || mode==='3d'){
   try {
     const {createAtmosphere}=await import('./atmosphere.mjs');
-    atmosphere=createAtmosphere(surface,mode==='3d');
+    let makeHunter=null;
+    if(mode==='3d' && params.get('hunter')!=='sprite'){
+      try {makeHunter=(await import('./hunter.mjs')).createHunter;}
+      catch(error){console.warn('Using sprite hunter',error);}
+    }
+    atmosphere=createAtmosphere(surface,mode==='3d',makeHunter);
   } catch(error){ console.warn('Using Canvas landscape',error); }
 }
 const {draw}=createRenderer(surface,{atmosphere});

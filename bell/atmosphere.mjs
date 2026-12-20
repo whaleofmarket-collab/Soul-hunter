@@ -42,18 +42,19 @@ void main(){
   color=vec4(base+tint*veil*(1.+scene.w)+aura,1.);
 }`;
 
-export function createAtmosphere(front,spatial=false){
+export function createAtmosphere(front,spatial=false,makeHunter=null){
   const surface=document.createElement('canvas');
   surface.width=front.width;
   surface.height=front.height;
   surface.style.cssText='position:absolute;inset:0;pointer-events:none';
   front.dataset.renderer='canvas';
-  let gl,program,texture,scene,source,arena;
+  let gl,program,texture,scene,source,arena,hunter;
   function fallback(){
     front.dataset.renderer='canvas';
     surface.remove();
     if(gl && !gl.isContextLost()){
       if(arena)arena.dispose();
+      if(hunter)hunter.dispose();
       if(texture)gl.deleteTexture(texture);
       if(program)gl.deleteProgram(program);
     }
@@ -64,6 +65,10 @@ export function createAtmosphere(front,spatial=false){
     gl=surface.getContext('webgl2',{alpha:false,antialias:false,depth:spatial});
     if(!gl)return null;
     if(spatial)arena=createArena(gl);
+    if(spatial && makeHunter){
+      try {hunter=makeHunter(gl);}
+      catch(error){console.warn('Using sprite hunter',error);}
+    }
     program=gl.createProgram();
     for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
       const shader=gl.createShader(type);
@@ -102,7 +107,8 @@ export function createAtmosphere(front,spatial=false){
       gl.uniform4f(scene,state.t,state.level,state.x/960,state.beam?1-state.beam.time/3:0);
       gl.drawArrays(gl.TRIANGLES,0,3);
       if(arena)arena.draw(state);
-      return true;
+      if(hunter)hunter.draw(state);
+      return hunter?'rig':'landscape';
     }catch(error){
       console.warn('Landscape draw failed',error);
       return fallback();

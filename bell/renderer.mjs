@@ -171,6 +171,7 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
   function draw(state){
     const s=state;
     const l=lands[s.level],img=images[s.level],b=s.boss;
+    let rigged=false;
     if(cache && img.naturalWidth){
       if(active!==img){
         if(!layer){
@@ -180,7 +181,9 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
         paintLandscape(layer.getContext('2d'),img);
         active=img;
       }
-      if(atmosphere && atmosphere(layer,s)) c.clearRect(0,0,960,540);
+      const pass=atmosphere && atmosphere(layer,s);
+      rigged=pass==='rig';
+      if(pass)c.clearRect(0,0,960,540);
       else c.drawImage(layer,0,0);
     } else paintLandscape(c,img);
     if(s.level){
@@ -211,7 +214,9 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
         text('LUNGE',a.x,287,16,red);
       }
       const leap=a.state==='leap';
+      if(rigged && Math.abs(a.x-s.x)<55)c.globalAlpha=.5;
       figure(s,l.beast,a.x,390-(leap?42*Math.sin(Math.PI*a.time/.46):0),a.state==='stun'?40:68,a.dir,a.state==='hunt',leap?-.14:0);
+      c.globalAlpha=1;
       for(const x of [120,840]){
         const active=x===s.caster;
         c.globalAlpha=active?1:.4;
@@ -229,7 +234,9 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
         const dir=b.x<s.x?1:-1;
         glow(b.x,302,135,red);
         const cast=s.beam?1-s.beam.time/3:0;
+        if(rigged && Math.abs(b.x-s.x)<80)c.globalAlpha=.5;
         figure(s,'boss:'+l.boss,b.x,390-28*cast,195+4*Math.sin(s.t*3),dir,!s.beam,-s.flash*.6-.18*cast);
+        c.globalAlpha=1;
         const fires=s.level && b.hp<=3 ? (s.pillars.length ? b.action===0 : b.action%2===1) : b.hp>b.max/2 || b.action%2===0;
         if(!s.beam && b.timer<.75 && fires)glow(b.x,334,90*(1-b.timer/.75),red);
       }
@@ -238,9 +245,12 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
       c.fillStyle='#ff421f55';c.fillRect(p.x-p.radius,290,p.radius*2,102);
       c.fillStyle=red;c.fillRect(p.x-p.radius,382,p.radius*2*(1-p.time/1.1),8);
     }
-    glow(s.x,345,83,mint);
+    if(!rigged)glow(s.x,345,83,mint);
     if(s.hurt>0)c.globalAlpha=.65+.3*Math.cos(s.t*32);
-    figure(s,'hunter',s.x,390,104,s.face,s.moving,s.guard?-.12:0);
+
+    const model=rigged?'rig':'sprite';
+    if(canvas.dataset.hunter!==model)canvas.dataset.hunter=model;
+    if(!rigged)figure(s,'hunter',s.x,390,104,s.face,s.moving,s.guard?-.12:0);
     c.globalAlpha=1;
     memoryFx(s);
     if(s.guard) ring(s.x,336,62,mint);

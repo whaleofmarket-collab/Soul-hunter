@@ -170,3 +170,36 @@ forced context loss, a blocked WebGL2 context, atmosphere only, Canvas,
 touch controls and pause/resume. Physical mobile frame time and thermal
 behavior are still unmeasured. Next compare frame pacing across all three
 paths and prototype a rigged character on the fixed combat plane.
+
+## Milestone 10 — articulated hunter
+
+Select **3D preview** on the Bellbound menu. The hooded hunter uses a
+procedural rigid-segment rig. Two-link inverse kinematics place the knees
+and elbows from foot and grip targets. Guard, hurt and Soul Memory release
+affect the pose and weapon. The model shares the arena context and uses
+one instanced draw. Combat state and collisions remain independent of poses.
+Enemies and bosses still use sprites. This is a low-poly prototype without
+skinned artwork or authored animation clips.
+
+Use [3D with the sprite](../bell.html?renderer=3d&hunter=sprite) for a
+reference. If WebGL2 is unavailable or the context is lost, the regular
+Canvas landscape and hunter sprite take over. Run node bell/hunter.test.mjs,
+node bell/arena.test.mjs and node bell/test.mjs for regression checks.
+
+[Compare graphics modes](../bell-profile.html?graphics=1) replays 225
+recorded states per mode, including movement, boss combat and Judgment.
+It excludes simulation and warm-up. Keep the tab visible. The table shows
+one headless Chromium run at 960 × 540. The draw column measures CPU time
+issuing commands. The interval columns measure browser frame pacing.
+
+| Mode | Mean draw ms | Median interval ms | p95 interval ms | Over 25 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Canvas sprite | 0.371 | 16.7 | 16.8 | 0 |
+| WebGL2 atmosphere sprite | 0.380 | 16.7 | 33.3 | 18 |
+| 3D sprite | 0.576 | 33.3 | 49.9 | 148 |
+| 3D rig | 0.668 | 33.3 | 50.0 | 187 |
+
+The first offscreen rig experiment averaged 11.896 ms of draw submission.
+Sharing the context removed the expensive surface copy. The preview still
+missed many frames here. Next profile on mobile hardware and evaluate
+adaptive landscape resolution before expanding the rig to enemies.
