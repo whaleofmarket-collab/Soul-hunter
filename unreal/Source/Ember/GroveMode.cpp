@@ -110,6 +110,7 @@ void AGroveWalker::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->IsLocalController()) return;
+    UpdateSound(DeltaSeconds,PC);
     if (!Forge && HandleQuest(PC)) return;
     if (!Boss.Intro && (Forge || GetCharacterMovement()->IsMovingOnGround()) && PC->WasInputKeyJustPressed(EKeys::Tab))
     {

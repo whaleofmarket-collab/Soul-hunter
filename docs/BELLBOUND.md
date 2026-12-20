@@ -337,3 +337,7 @@ Added kill rewards, three two-rank equipment paths, Soul Cleave, a wounded parry
 ## Milestone 26 · The Last Ferry
 
 The Unreal route now requires Mara's quest between the patrol and the ridge. Release leads to two river shrines and smaller eruptions. Bind leads to two woodland cairns and lower Crown health. The vow is run-local and survives a boss retry. Six trees were cleared for the woodland route. Eight standalone C++ test programs passed including both simulated branches. UE compilation, actual movement through the terrain, HUD and dialogue still require Play verification. Browser gameplay is unchanged.
+
+## Milestone 27 · Adaptive stereo score
+
+The Unreal prototype streams original synthesized music and combat cues. M toggles mute. The score and gameplay event routing are separately testable in Tests/Score.cpp and Tests/Soundtrack.cpp. All ten C++ tests and seven browser scripts passed. The offline preview uses scripted timing. UE compilation, stream playback, real latency and performance remain unverified. Browser sound is unchanged.

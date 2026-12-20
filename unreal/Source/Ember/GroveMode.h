@@ -4,12 +4,14 @@
 #include "GameFramework/GameModeBase.h"
 #include "HunterPose.h"
 #include "Patrol.h"
-#include "Pilgrimage.h"
+#include "Soundtrack.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/SaveGame.h"
 #include "GroveMode.generated.h"
 
 class UStaticMeshComponent;
+class USoundWaveProcedural;
+class UAudioComponent;
 
 UCLASS()
 class EMBER_API UEmberSoulSave : public USaveGame
@@ -35,6 +37,8 @@ public:
     EmberDuel::Crown Boss;
     EmberDuel::Pilgrimage Quest;
     virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    bool Muted=false;
 private:
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> Parts;
@@ -42,6 +46,12 @@ private:
     TArray<TObjectPtr<UStaticMeshComponent>> Sentinel;
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> Relics;
+    UPROPERTY(Transient)
+    TObjectPtr<USoundWaveProcedural> Stream;
+    UPROPERTY(Transient)
+    TObjectPtr<UAudioComponent> Output;
+    EmberAudio::Soundtrack Music;
+    void UpdateSound(float Dt,APlayerController* PC);
     HunterPose::Motion Motion;
     bool HandleQuest(APlayerController* PC);
     void DrawRelics();

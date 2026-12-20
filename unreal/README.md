@@ -94,3 +94,15 @@ After clearing the patrol, follow the distance and direction prompt to Mara, the
 Walk to each copper marker and press T on the ground to complete the two sites in order. Follow the guide to the ridge. Each route has a different ending. The routes share one valley. Your vow survives a boss retry. A full replay or closing Play starts a fresh quest. Souls and purchased ranks still use the separate save slot.
 
 Run Tests/Pilgrimage.cpp and Tests/Crown.cpp as C++17 executables. In Play, verify both dialogues and route markers, the T interaction, HUD legibility, the boss effects and both endings.
+
+## Milestone 27 · Reactive audio
+
+Press M to mute or unmute. The stereo score uses procedural wind, strings, bells and percussion. The patrol adds a pulse, the Crown adds a string pattern and phase two increases the tempo. Dialogue and the forge lower the mix. Warnings, hit sounds and eruptions use camera-relative left/right panning. This is a stereo mix without geometry occlusion or surround rendering.
+
+Run the following from the unreal directory to render a scripted 30-second preview without the editor.
+
+    g++ -O2 -std=c++17 Tests/Score.cpp -o score
+    ./score preview.pcm
+    ffmpeg -f s16le -ar 24000 -ac 2 -i preview.pcm -af "afade=t=out:st=28:d=2" -b:a 160k preview.mp3
+
+Tests/Soundtrack.cpp checks event routing and direction. In Play, listen for side changes as you turn, warning synchronization, phase transitions, mute recovery and clean shutdown. The game thread fills a procedural stream targeting 80 ms of audio ahead. Profile under load for underruns and cue delay before tuning the buffer.

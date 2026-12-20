@@ -174,6 +174,7 @@ void AGroveHUD::DrawHUD()
     Super::DrawHUD();
     const auto* Player=Cast<AGroveWalker>(GetOwningPawn());
     if (!Player || !Canvas) return;
+    DrawText(Player->Muted?TEXT("M  Unmute"):TEXT("M  Mute"),FLinearColor::White,Canvas->SizeX-100,18);
     if (DrawSouls(*Player) || DrawQuest(*Player)) return;
     const State& S=Player->Duel;
     const auto& Boss=Player->Boss;
