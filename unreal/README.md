@@ -17,3 +17,11 @@ From this directory, compile the standalone terrain check with a C++17 compiler.
     ./relief
 
 The check covers mesh topology and the height function. The Unreal build, editor asset import, lighting, collision and controls still need an engine smoke test. Check that the generated material appears and the walker rests on the slope, collides with pillars and returns from the boundary. No packaged build or engine performance benchmark is included.
+
+## Milestone 20 · Forest and lighting
+
+From PowerShell in this directory, run `.\Verify.ps1` with the editor closed. For a custom engine location, use `.\Verify.ps1 -EngineRoot 'D:\Unreal\UE_5.6'`. This builds the editor target, runs the material importer and checks the six generated files. Alternatively repeat the manual import step above. Existing M_Loam stays untouched. The terrain now uses M_LoamV2.
+
+The new material estimates tangent normals and roughness from the base color. It assumes the 1024-square loam texture. These are artistic approximations. The instanced trees use basic engine meshes and solid colors. In Play, inspect the uphill path, tree collisions, fog, shadows, sky fill and ground detail. Check the Output Log for shader errors. The script does not check the rendered result.
+
+For the placement test, run `g++ -std=c++17 -Wall -Wextra -pedantic Tests/Woodland.cpp -o woodland` and execute the resulting program.

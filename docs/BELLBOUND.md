@@ -309,3 +309,7 @@ Generated an original forest floor base color and encoded it at 1024 square for 
 ## Milestone 19b · Unreal terrain prototype
 
 Added a parallel UE 5.6 C++ project in unreal. BuildLoam.py imports the shared base color and uses constant roughness. The standalone C++ test passed for 32,768 triangles, banks, ridge and climb. UE was unavailable in the workspace. Compile EmberEditor and smoke-test Play and material import before treating this as a working migration. The browser remains the playable combat build. Water, caves, detailed meshes and the combat port are pending.
+
+## Milestone 20 · Unreal grove materials and lighting
+
+M_LoamV2 estimates roughness and normal detail from the shared loam texture. The valley adds 577 deterministic, instanced trees with simple trunk and crown meshes, warmer sunlight, sky fill and height fog. Run unreal/Verify.ps1 on Windows with UE 5.6 before testing Play. The standalone terrain and woodland tests passed. Unreal compilation, material graph generation, PowerShell execution, rendered appearance and performance remain unverified in this environment.

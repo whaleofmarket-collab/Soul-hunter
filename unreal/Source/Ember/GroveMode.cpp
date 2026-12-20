@@ -1,5 +1,9 @@
 #include "GroveMode.h"
 #include "Relief.h"
+#include "Woodland.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -98,15 +102,17 @@ void AGroveMode::InitGame(const FString& MapName, const FString& Options, FStrin
         }
     Triangles([&](int A,int B,int C){ Indices.Add(A);Indices.Add(B);Indices.Add(C); });
     Ground->CreateMeshSection(0,Points,Indices,Normals,UV,TArray<FColor>(),Tangents,true);
-    if (auto* Mat = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Loam.M_Loam")))
+    if (auto* Mat = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_LoamV2.M_LoamV2")))
         Ground->SetMaterial(0,Mat);
 
     // Repeated broken stone arches mark the ascent.
     auto* Cube = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto* Slate = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Slate.M_Slate"));
     auto Block = [&](double X,double Y,double Z,double W,double D,double H){
         auto* Part = NewObject<UStaticMeshComponent>(Land);
         Part->SetupAttachment(Ground);
         Part->SetStaticMesh(Cube);
+        if (Slate) Part->SetMaterial(0,Slate);
         Part->SetRelativeLocation(FVector(X,Y,Z)*100);
         Part->SetRelativeScale3D(FVector(W,D,H));
         Part->SetCollisionProfileName(TEXT("BlockAll"));
@@ -119,13 +125,47 @@ void AGroveMode::InitGame(const FString& MapName, const FString& Options, FStrin
         Block(X,3,Z+2,1.3,1.3,6);
         if (X%18==0) Block(X,0,Z+5.4,1.55,7.6,.8);
     }
+    // Share geometry across the grove. Only trunks obstruct the walker.
+    auto Batch = [&](const TCHAR* Shape, const TCHAR* Surface, bool Solid){
+        auto* Group = NewObject<UInstancedStaticMeshComponent>(Land);
+        Group->SetupAttachment(Ground);
+        Group->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Shape));
+        if (auto* Finish = LoadObject<UMaterialInterface>(nullptr,Surface))
+            Group->SetMaterial(0,Finish);
+        Group->SetCollisionProfileName(Solid ? TEXT("BlockAll") : TEXT("NoCollision"));
+        Group->RegisterComponent();
+        return Group;
+    };
+    auto* Bark = Batch(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"), TEXT("/Game/Generated/M_Bark.M_Bark"), true);
+    auto* Pine = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Pine.M_Pine"), false);
+    auto* Russet = Batch(TEXT("/Engine/BasicShapes/Cone.Cone"), TEXT("/Game/Generated/M_Russet.M_Russet"), false);
+    Woodland::Scatter([&](double X,double Y,double Z,double H,bool Red){
+        auto Place = [&](UInstancedStaticMeshComponent* Group,double Base,double Width,double Size){
+            const FVector Center(X,Y,Z+Base+Size*.5);
+            Group->AddInstance(FTransform(FQuat::Identity, Center*100., FVector(Width,Width,Size)));
+        };
+        Place(Bark,-.65,H*.055,H*.87+.65);
+        for (int Tier=0; Tier<3; ++Tier)
+            Place(Red ? Russet : Pine,H*(.27+.16*Tier),H*(.43-.08*Tier),H*.41);
+    });
+    auto* Mist = NewObject<UExponentialHeightFogComponent>(Land);
+    Mist->SetupAttachment(Ground);
+    Mist->RegisterComponent();
+    Mist->SetFogDensity(.032f);
+    Mist->SetStartDistance(850.f);
     auto* Sun = World->SpawnActor<ADirectionalLight>();
     auto* Light = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
     Light->SetMobility(EComponentMobility::Movable);
     Light->SetIntensity(8.f);
+    Light->SetLightColor(FLinearColor(1.f,.75f,.5f));
     Sun->SetActorRotation(FRotator(-30,-45,0));
     auto* Sky = NewObject<USkyAtmosphereComponent>(Land);
     Sky->SetupAttachment(Ground);
     Sky->RegisterComponent();
+    auto* Fill = NewObject<USkyLightComponent>(Land);
+    Fill->SetupAttachment(Ground);
+    Fill->SetMobility(EComponentMobility::Movable);
+    Fill->RegisterComponent();
+    Fill->RecaptureSky();
     World->SpawnActor<APlayerStart>(FVector(-2600,0,100*Height(-26,0)+120),FRotator::ZeroRotator);
 }
