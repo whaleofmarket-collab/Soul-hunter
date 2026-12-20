@@ -254,3 +254,20 @@ rigs and from 91 to 26 for adaptive rigs. Both adaptive passes ended at 768
 pixels wide. Atmosphere-only counts increased from 2 to 12, 3D sprites from
 32 to 35, and Canvas stayed at zero. These are isolated samples with variable
 host load, not a general speedup claim. Recheck on mobile GPUs.
+
+## Milestone 13 — the Bell Keeper
+
+Choose **3D preview** and complete the first ritual. The Keeper uses the
+shared rigid-segment renderer with a bronze bell, forked crown and layered
+cloak. A lowered palm charges the incoming orb. During Fury the raised bell
+signals a floor strike. The visor and chest rune change from cyan to ember.
+A returned shot drives the hit reaction. These poses read the combat state
+without changing attack timing, damage or collision.
+
+Run node bell/keeper.test.mjs to check 4,800 pose samples and compare each
+telegraph to live simulation attacks across both spawn sides and four health
+values. Chromium automation completed the first ritual on Mercy, avoided
+the Fury floor attack and reached the crossing with five hearts. Staged
+checks covered the second boss and forced context loss. The Hollow Saint
+and sentries remain sprites. Next give the Saint its own rig with distinct
+poses for Judgment, seal placement and recovery.

@@ -231,10 +231,11 @@ const mint='#99ffdf', gold='#ffda91', red='#ff765d';
       c.fillStyle=red;c.fillRect(300,82,360*b.hp/b.max,7);
       if(b.hp){
         const dir=b.x<s.x?1:-1;
-        glow(b.x,302,135,red);
+        const keeper=rigged && !s.level;
+        if(!keeper)glow(b.x,302,135,red);
         const cast=s.beam?1-s.beam.time/3:0;
         if(rigged && Math.abs(b.x-s.x)<80)c.globalAlpha=.5;
-        figure(s,'boss:'+l.boss,b.x,390-28*cast,195+4*Math.sin(s.t*3),dir,!s.beam,-s.flash*.6-.18*cast);
+        if(!keeper)figure(s,'boss:'+l.boss,b.x,390-28*cast,195+4*Math.sin(s.t*3),dir,!s.beam,-s.flash*.6-.18*cast);
         c.globalAlpha=1;
         const fires=s.level && b.hp<=3 ? (s.pillars.length ? b.action===0 : b.action%2===1) : b.hp>b.max/2 || b.action%2===0;
         if(!s.beam && b.timer<.75 && fires)glow(b.x,334,90*(1-b.timer/.75),red);

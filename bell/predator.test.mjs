@@ -18,7 +18,7 @@ for(const level of [0,1])for(const dir of [-1,1]){
       const min=Math.min(...legs.map(l=>l.foot[1]));
       if(state!=='leap')assert.equal(min,3);
       if(state==='leap' && i===30)assert.ok(leap>.99 && min>42);
-      const n=buildBones(s,data,true);
+      const n=buildBones(s,data,'predator');
       assert.ok(n>30 && n*12<=data.length);
       for(let j=0;j<n*12;j+=12){
         const bone=data.subarray(j,j+12);

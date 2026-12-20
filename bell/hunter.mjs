@@ -1,3 +1,4 @@
+import {keeperBones} from './keeper.mjs';
 import {predatorBones} from './predator.mjs';
 // Pose space is in combat pixels, facing right, Y up. Two-link chains bend
 // in the sagittal plane. The weapon drives the hands, the ground drives feet.
@@ -73,7 +74,7 @@ void main(){
 const cloth=[.10,.17,.22],iron=[.24,.32,.39],leather=[.23,.13,.10];
 const brass=[.92,.63,.24],black=[.035,.04,.055],soul=[.34,1.5,1.24];
 
-export function buildBones(s,data,predator=false){
+export function buildBones(s,data,actor='hunter'){
   let count=0;
   function bone(a,b,z,r,t,color,width=1,z2=z){
     const i=count++*12;
@@ -81,8 +82,9 @@ export function buildBones(s,data,predator=false){
     data[i+4]=b[0];data[i+5]=b[1];data[i+6]=z2;data[i+7]=t;
     data[i+8]=color[0];data[i+9]=color[1];data[i+10]=color[2];data[i+11]=width;
   }
-  if(predator){
-    predatorBones(s,bone);
+  if(actor!=='hunter'){
+    if(actor==='keeper')keeperBones(s,bone);
+    else predatorBones(s,bone);
     return count;
   }
   const {hip,shoulder,limbs,weapon,guard,release,run}=pose(s);
@@ -184,9 +186,11 @@ export function createHunter(gl){
       gl.enable(gl.DEPTH_TEST);
       if(s.stage==='ritual'){
         const b=s.beast;
-        drawActor(s,true,b.x,b.dir);
+        drawActor(s,'predator',b.x,b.dir);
+      }else if(!s.level && s.boss.hp>0){
+        drawActor(s,'keeper',s.boss.x,s.boss.x<s.x?1:-1);
       }
-      drawActor(s,false,s.x,s.face);
+      drawActor(s,'hunter',s.x,s.face);
       gl.depthRange(0,1);
       gl.disable(gl.DEPTH_TEST);
       gl.bindVertexArray(null);
@@ -198,13 +202,15 @@ export function createHunter(gl){
       gl.deleteProgram(program);
     }
   };
-  function drawActor(s,predator,x,dir){
-    const count=buildBones(s,data,predator);
-    gl.depthRange(predator ? .25 : 0,predator ? .5 : .25);
+  function drawActor(s,actor,x,dir){
+    const hostile=actor!=='hunter';
+    const count=buildBones(s,data,actor);
+    gl.depthRange(hostile ? .25 : 0,hostile ? .5 : .25);
     gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*12);
     gl.uniform1f(origin,x);
     gl.uniform1f(face,dir);
-    if(predator)gl.uniform3f(lighting,s.level,0,s.beast.state==='warn' ? .55 : 0);
+    if(actor==='keeper')gl.uniform3f(lighting,0,0,s.flash*3);
+    else if(hostile)gl.uniform3f(lighting,s.level,0,s.beast.state==='warn' ? .55 : 0);
     else gl.uniform3f(lighting,s.level,Math.min(1,s.guard*8),Math.max(0,s.hurt-1)*3);
     gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.length/3,count);
   }
