@@ -435,3 +435,9 @@ Run node hunt/arts.test.mjs for combo timing, multiple kills, cover, boss shield
 The Grove now pairs a five-health Cinder Alpha with the Oracle. The Alpha awards eight souls. After its marked leap it charges a 3.35-metre howl for 1.05 seconds. Strike to interrupt, leave the gold ring or use rock cover. Wolf bite damage now matches the red target circle. The Grove pair and Glass Rays take turns committing to attacks. A free partner with a clear approach circles the player. Enemy danger cues take priority over combo prompts.
 
 Run node hunt/pack.test.mjs for attack spacing, bite and howl counters, rewards and Shoal coordination. The complete campaign simulation now reflects the Oracle hex. Browser checks use a seeded Grove encounter to follow the leap, howl and Oracle cast.
+
+## Milestone 45 · Persistent campaign and difficulty
+
+Story, Hunter and Eclipse have independent local checkpoints, death counts, clears and fewest-death records inside soul-hunter.ember.v1. Forge upgrades and currency remain shared. Checkpoint restoration rebuilds encounters at full health and preserves the entry ward. Keeper victory saves the Shoal even before crossing the portal. Winning resets only the active run. The selector is available on the title and completion screens.
+
+Run node hunt/campaign.test.mjs for migration, save validation, modes and replay records. Seeded software Chromium sessions reloaded the Grove and switched slots on all three renderers. Lite also verified death to a Crown wave, retry, victory and saved records from a three-rank Forge profile. Browser storage is local to the origin and device.

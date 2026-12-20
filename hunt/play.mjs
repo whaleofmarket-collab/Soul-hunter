@@ -1,3 +1,4 @@
+import {campaign,restore,record,modes,areas} from './campaign.mjs';
 import {packCue} from './pack.mjs';
 import {scenes,sceneFrame,transition,duration} from './scenes.mjs';
 import {tideCue} from './tide.mjs';
@@ -7,7 +8,7 @@ import {oracleCue} from './oracle.mjs';
 import {gear,decode,buy,equip} from './forge.mjs';
 import {ledge} from './vault.mjs';
 import {rocks,rim} from './terrain.mjs';
-import {retry,create,update,step,look,nearest,distance,radius} from './world.mjs';
+import {create,update,step,look,nearest,distance,radius} from './world.mjs';
 import {boot} from './babylon.mjs';
 import {initTargets} from './targets.mjs';
 
@@ -23,7 +24,21 @@ const slot='soul-hunter.ember.v1',forge=$('#forge');
 let profile=decode(),resume=false,readonly=false,warning='',gainUntil=0;
 try{profile=decode(localStorage.getItem(slot));}
 catch{readonly=true;warning='Storage unavailable or unreadable. Session only.';}
+const book=profile.campaign=campaign(profile);
+const selector=$('#mode');
+selector.value=book.mode;
+const current=()=>book.slots[book.mode];
+let selecting=true;
+function showCampaign(){
+  const row=book.slots[selector.value];
+  $('#modeHint').textContent=modes[selector.value].hint;
+  $('#record').textContent=areas[row.area]+' · '+row.deaths+' deaths · '+row.wins+' clears'+
+    (row.best===null?'':' · Best finish: '+row.best+' deaths');
+  $('#go').textContent=row.area?'Continue · '+areas[row.area]:row.wins?'Hunt again':'Begin hunt →';
+}
+selector.onchange=showCampaign;
 function balances(){
+  $('#saveStatus').textContent=warning;
   for(const el of document.querySelectorAll('.balance'))el.textContent='◆ '+profile.souls;
 }
 function save(){
@@ -125,6 +140,7 @@ function menu(title,description,button){
   keys.clear();
   mend=cleave=vault=attack=reflect=dodge=false;drag=null;
   $('aside').hidden=false;
+  $('#campaign').hidden=!selecting;
   $('h1').textContent=title;
   $('#info').textContent=description;
   $('#go').textContent=button;
@@ -139,8 +155,14 @@ function failure(){
 function play(){
   if($("#go").disabled)return;
   if(!draw){location.reload();return;}
-  if(s.stage==='lost')s=retry(s);
-  else if(s.stage==='won'){s=create();opening=true;}
+  if(selecting||s.stage==='lost'){
+    const fresh=selecting;
+    if(fresh)book.mode=selector.value;
+    s=restore(profile,book.mode);
+    opening=fresh && !current().area;
+    selecting=false;
+    save();
+  }
   s.reducedMotion=motion.matches;
   equip(s,profile);
   document.body.classList.remove("cover");
@@ -154,6 +176,7 @@ $('#pause').onclick=pause;
 addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 addEventListener('keydown',e=>{
+  if(e.target===selector && !active && !portrait)return;
   if(forge.open){
     if(e.code==='KeyB'&&!e.repeat)forge.close();
     return;
@@ -284,20 +307,24 @@ function frame(now){
     while(clock>=step){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,
         (held('ArrowDown')-held('ArrowUp'))*step*1.35);
-      const before=s.earned,previous=s.stage,grove=s.grove;
+      const before=s.earned,previous=s.stage,grove=s.grove,checkpoint=s.checkpoint;
       update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack,vault,cleave,mend});
       audio.tick(s);
       mend=cleave=vault=attack=reflect=dodge=false;
+      const changed=checkpoint!==s.checkpoint || (previous!==s.stage && ['won','lost','passage'].includes(s.stage));
+      if(changed)record(current(),s);
       if(s.earned>before){
         profile.souls+=s.earned-before;
-        save();gainUntil=performance.now()+2400;
+        gainUntil=performance.now()+2400;
         $('#gain').textContent='+'+(s.earned-before)+' SOULS';
       }
+      if(changed || s.earned>before)save();
       clock-=step;
       beginScene(!grove && s.grove?'grove':transition(previous,s));
       if(scene)break;
       if(s.stage==='lost'||s.stage==='won'){
         const won=s.stage==='won';
+        selecting=won;
         const title=won?'Curse broken':s.tide?'Lost beneath the tide':'The court falls silent';
         const hint=won?'The Keeper and Tide Crown have fallen. The Shoal is free.':
           s.tide?'Sidestep the rays. Reflect the expanding ring with Space, then strike the Crown with J.':
@@ -305,6 +332,7 @@ function frame(now){
         const cp=s.checkpoint;
         const area=cp?.tide?(cp.duel?'Tide Crown':'Glass Shoal'):cp?.grove?'Ember Grove':'Keeper';
         menu(title,hint,!won && cp?'Retry '+area:'Hunt again');
+        if(won)showCampaign();
         break;
       }
     }
@@ -320,7 +348,8 @@ try{
   canvas.addEventListener('webglcontextlost',failure);
   pointers();draw(s);hud();
   $('#inspect').disabled=false;
-  $('#go').textContent='Begin hunt →';
+  selector.disabled=false;
+  showCampaign();
   requestAnimationFrame(frame);
 }catch(error){console.warn(error);failure();}
 finally{$('#go').disabled=false;}

@@ -22,8 +22,9 @@ export function buy(p,i){
 export function equip(s,p){
   const [blade,mantle,boots,art=0]=p.ranks;
   s.artRank=art;
-  if(s.hp>0)s.hp+=5+mantle-s.maxHp;
-  s.maxHp=5+mantle;
+  const maxHp=5+mantle+(s.healthBonus??0);
+  if(s.hp>0)s.hp+=maxHp-s.maxHp;
+  s.maxHp=maxHp;
   s.reach=blade?2.85:2.45;
   s.damage=blade===2?2:1;
   s.dashDelay=[1.35,1.05,.8][boots];

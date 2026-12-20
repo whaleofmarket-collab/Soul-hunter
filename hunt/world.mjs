@@ -225,7 +225,7 @@ export function update(s,input){
   const forward=input.forward||0,side=input.side||0;
   const length=Math.hypot(forward,side);
   const a=s.yaw+Math.atan2(side,forward);
-  if(input.reflect && !s.cooldown){s.guard=.34;s.cooldown=.82;}
+  if(input.reflect && !s.cooldown){s.guard=s.guardWindow??.34;s.cooldown=.82;}
   if(input.dodge && !s.rest){
     s.dx=Math.sin(a);s.dz=-Math.cos(a);
     s.dash=.16;s.rest=s.dashDelay;

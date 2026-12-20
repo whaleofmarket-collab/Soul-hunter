@@ -16,9 +16,9 @@ Use WASD to move, drag or use arrows to look, and press F to face the active tar
 
 After a J hit, press K to sweep nearby enemies or J again after recovery for extra single-target damage. Hits and reflections build Focus. When injured at three Focus, press Q to heal. Upgrade Soul Mend in the Forge to refresh dash and heal more.
 
-After the Keeper falls, follow the cyan gate to Glass Shoal. Sidestep the Glass Rays’ red lanes, then strike during recovery. When the Tide Crown sends out a ring, press Space just before contact and strike the exposed core with J. Repeat three times for 18 souls. The Shoal and Crown checkpoints last for the current session.
+After the Keeper falls, follow the cyan gate to Glass Shoal. Sidestep the Glass Rays’ red lanes, then strike during recovery. When the Tide Crown sends out a ring, press Space just before contact and strike the exposed core with J. Repeat three times for 18 souls.
 
-Crossing a gate sets a checkpoint for this run. After defeat, retry the area at full health with the shield state you had on entry. Reloading starts a new hunt.
+Select Story, Hunter or Eclipse on the title screen. Each has a separate local checkpoint and tracks clears and fewest deaths. Story gives two extra health and a 0.50-second guard. Hunter uses five base health and a 0.34-second guard. Eclipse starts at three health with a 0.24-second guard. Souls and Forge upgrades are shared. Reload in the same browser and origin to continue from Ember Grove, the Keeper, Glass Shoal or the Tide Crown with full health and the entry shield state. Mid-fight positions and Focus reset. Winning starts the next run at Sunken Court.
 
 The menu also links to [Bellbound](http://localhost:8080/bell.html) and [Classic](http://localhost:8080/index.html) with touch controls.
 

@@ -18,6 +18,12 @@
 <small>◆ &nbsp; EMBER RISING &nbsp; / &nbsp; WEB</small>
 <h1>SOUL<br>HUNTER</h1>
 <p id="info">Break the Keeper’s curse. Hunt the wolves, reclaim three seals and turn the Keeper’s fire against him.</p>
+<div id="campaign">
+<label for="mode">Difficulty</label>
+<select id="mode" disabled><option value="story">Story</option><option value="hunter" selected>Hunter</option><option value="eclipse">Eclipse</option></select>
+<div id="modeHint"></div><div id="record"></div>
+</div>
+<div id="saveStatus" role="status"></div>
 <button disabled id="go">Loading arena…</button>
 <button id="smith">Soul Forge &nbsp; <span class="balance"></span></button>
 <button id="sound" aria-pressed="true">Sound on · M</button>
