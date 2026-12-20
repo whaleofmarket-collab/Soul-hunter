@@ -353,3 +353,7 @@ Title and pause menus, six saved options, combat meters, quest panels and forge 
 ## Milestone 30 · PC packaging preparation
 
 The Windows wrapper runs the existing material and editor check before BuildCookRun. Each attempt uses a new archive directory. Portable preflight and three mocked Python tests passed. No Windows build, executable, engine validation, performance certification or release was produced in this Linux workspace. Follow unreal/README.md for the required machine checks.
+
+## Milestone 31 · Ember Rising web edition
+
+The browser title screen now carries the Ember Rising / Web label and original key art. WebGL gameplay has health and target meters, rewards, a B-key Soul Forge and six upgrades across three paths. Web saves use localStorage key soul-hunter.ember.v1. The Unreal build is separate. Its patrol, Mara and Crown have not been ported. Chromium automation started at the server root, fought a wolf, bought the mantle and verified six health after reloading. Run hunt/forge.test.mjs with the other hunt and bell suites.

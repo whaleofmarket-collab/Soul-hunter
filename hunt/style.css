@@ -1,0 +1,41 @@
+*{box-sizing:border-box;user-select:none}
+[hidden],body:has(aside:not([hidden])) :is(header,footer,#map){display:none!important}
+body{margin:0;background:#061317;color:#fff4dc;font:15px system-ui}
+canvas,aside{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+aside{display:flex;align-items:safe center;padding:5vh 7%;overflow:auto;background:linear-gradient(90deg,#030d12f7,transparent),#03101866;touch-action:pan-y}
+.cover aside{background:linear-gradient(90deg,#020a0c9c,transparent 70%),url(../assets/ember-title.webp) center/cover}
+section{width:min(43vw,560px)}
+h1,h2{font:normal clamp(38px,5vw,84px)/.96 Georgia;letter-spacing:.055em;margin:2.6vh 0;text-shadow:0 4px 18px #011}
+.cover h1{font-size:min(7.7vw,13.4vh)}
+small,summary,nav{letter-spacing:.19em;font-size:12px;color:#edc482;font-weight:600}
+p{line-height:1.55;color:#d0dfdf;margin:1.5vh 0 3vh;max-width:380px}
+button,a,summary{font:600 14px system-ui;color:#f9e3b8;cursor:pointer;text-decoration:none}
+button{pointer-events:auto;border:1px solid #e6bf7866;padding:11px 16px;background:#061719db;border-radius:3px}
+#go{background:#f6d79e;color:#132427;padding-inline:26px;margin-right:6px}
+button:hover:not(:disabled),button:focus-visible,a:hover,summary:hover{filter:brightness(1.2);border-color:#ffdfa4;color:white}
+#go:hover,#go:focus-visible{color:black}
+button:disabled{opacity:.68;cursor:default}
+summary{margin-top:3vh;letter-spacing:.07em}
+nav{display:flex;gap:22px;margin-top:3vh}
+a{color:#afc7c7;font-weight:400;letter-spacing:.06em}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 3%;background:linear-gradient(#041018dc,transparent);pointer-events:none;gap:12px}
+footer{bottom:0;background:linear-gradient(transparent,#041018db);font-size:13px;text-shadow:0 1px 5px #000}
+.vital{width:20%;position:relative}
+label{display:flex;justify-content:space-between;letter-spacing:.12em;font-size:12px}
+#life{color:#96f4d0}#gain{position:absolute;top:110%;left:0}
+.goal{text-align:center;color:#fff1b7;text-shadow:0 2px 6px black;font-weight:650;max-width:44%}
+meter{display:block;width:100%;height:14px;accent-color:#74ebc1}
+meter::-webkit-meter-bar{background:#101820;border:none}
+meter::-webkit-meter-optimum-value{background:#74ebc1}
+#enemy::-webkit-meter-optimum-value{background:#f07c58}
+#map{width:126px;height:126px;inset:auto 3% 68px auto;pointer-events:none}
+dialog{background:#09191efc;color:inherit;padding:clamp(16px,4vw,36px);width:min(520px,94vw);border:1px solid #ab8855}
+dialog::backdrop{background:#020a10bb}
+h2{font-size:38px;margin:12px 0}
+dialog p{font-size:14px}
+#items button{width:100%;text-align:left;margin-bottom:8px}
+#items span{float:right;color:#ffd082}
+#items em{display:block;color:#cadada;font:400 13px system-ui;margin-top:5px}
+@media(max-width:760px){section{width:min(90vw,420px)}.cover aside{background-position:63% center;background-image:linear-gradient(90deg,#020b10ed,#020b1077),url(../assets/ember-title.webp)}.cover h1{font-size:14vw}header,footer{font-size:11px;gap:5px}label{letter-spacing:0;font-size:10px}header button{padding:7px;font-size:11px}}
+@media(max-height:550px){.cover h1{font-size:min(7vw,11vh)}p{font-size:13px}#map{width:80px;height:80px}aside{padding-block:3vh}button{padding:8px 11px}}
+body:has(#forge[open]) aside{visibility:hidden}

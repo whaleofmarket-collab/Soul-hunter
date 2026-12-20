@@ -1,3 +1,4 @@
+import {gear,decode,buy,equip} from './forge.mjs';
 import {ledge} from './vault.mjs';
 import {rocks,rim} from './terrain.mjs';
 import {retry,create,update,step,look,nearest,distance,radius} from './world.mjs';
@@ -8,6 +9,43 @@ let s=create(),active=false,vault=false,attack=false,reflect=false,dodge=false,l
 const keys=new Set(),canvas=$('#scene'),map=$('#map').getContext('2d');
 const held=key=>Number(keys.has(key));
 let draw;
+const slot='soul-hunter.ember.v1',forge=$('#forge');
+let profile=decode(),resume=false,readonly=false,warning='',gainUntil=0;
+try{profile=decode(localStorage.getItem(slot));}
+catch{readonly=true;warning='Storage unavailable or unreadable. Session only.';}
+function balances(){
+  for(const el of document.querySelectorAll('.balance'))el.textContent='◆ '+profile.souls;
+}
+function save(){
+  if(!readonly){
+    try{localStorage.setItem(slot,JSON.stringify(profile));warning='';}
+    catch{warning='Progress could not be saved. Session only.';}
+  }
+  balances();
+}
+function shop(){
+  $('#items').replaceChildren(...gear.map(([name,...effects],i)=>{
+    const rank=profile.ranks[i],price=[4,8][rank],btn=document.createElement('button');
+    btn.disabled=!price||profile.souls<price;
+    btn.innerHTML='<span>'+(price?price+' souls':'Mastered')+'</span>'+name+' · '+rank+'/2<em>'+effects[Math.min(rank,1)]+'</em>';
+    btn.onclick=()=>{
+      if(!buy(profile,i))return;
+      equip(s,profile);save();shop();hud();
+    };
+    return btn;
+  }));
+  $('#notice').textContent=warning||'Purchases are permanent.';
+}
+function openForge(){
+  resume=active;
+  if(active)pause();
+  shop();forge.showModal();
+}
+$('#bag').onclick=$('#smith').onclick=openForge;
+$('#back').onclick=()=>forge.close();
+forge.onclose=()=>{if(resume&&draw&&document.hasFocus())play();};
+balances();
+equip(s,profile);
 function menu(title,description,button){
   active=false;
   keys.clear();
@@ -28,6 +66,8 @@ function play(){
   if(!draw){location.reload();return;}
   if(s.stage==='lost')s=retry(s);
   else if(s.stage==='won')s=create();
+  equip(s,profile);
+  document.body.classList.remove("cover");
   active=true;clock=0;last=performance.now();
   $('aside').hidden=true;
 }
@@ -36,8 +76,13 @@ $('#pause').onclick=pause;
 addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 addEventListener('keydown',e=>{
+  if(forge.open){
+    if(e.code==='KeyB'&&!e.repeat)forge.close();
+    return;
+  }
+  if(e.code==='KeyB'&&!e.repeat){openForge();return;}
   if(!active){
-    if(e.code==='Enter' && document.activeElement.tagName!=='A' && !e.repeat){e.preventDefault();play();}
+    if(e.code==='Enter' && !document.activeElement.matches('a,summary,#smith') && !e.repeat){e.preventDefault();play();}
     return;
   }
   if(e.code==='Escape'){pause();return;}
@@ -69,15 +114,20 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null;};
 function hud(){
-  $('#life').textContent='◆'.repeat(s.hp)+'◇'.repeat(5-s.hp)+(s.ward?' 🛡':'');
+  $('#life').textContent=s.hp+' / '+s.maxHp+(s.ward?' ◈':'');
+  $('#health').max=s.maxHp;$('#health').value=s.hp;
+  if(performance.now()>gainUntil)$('#gain').textContent='';
   const target=nearest(s);
+  const foe=s.pack.includes(target)?target:s.stage==='boss'?s.boss:null;
+  $('#enemy').hidden=!foe;
+  if(foe){$('#enemy').max=foe.max||3;$('#enemy').value=foe.hp;}
   let text=s.stage==='seals'?(s.grove?'Ember Grove':'Sunken Court')+' · Seals '+((s.grove?3:1)-s.seals.length)+'/3  ·  '+Math.ceil(distance(s,target))+' m':
     'Bell Keeper  '+s.boss.hp+'/4  ·  Reflect its fire';
   if(s.pulses.some(p=>distance(p,s)<2.6))text='Leave the red circle!';
   else if(s.bolts.some(b=>!b.returned && distance(s,b)<2.8))text='Reflect now · Space';
   if(s.gate)text=s.grove?'Return to Keeper · F'+(s.shrine?' / Violet shrine grants shield':''):'Enter Ember Grove · F';
   if(s.pack.length && s.pack.includes(target)){
-    const cue=target.state==='warn'?'Dash or interrupt':distance(s,target)<2.45?'Strike · J':'Close in · F to face';
+    const cue=target.state==='warn'?'Dash or interrupt':distance(s,target)<s.reach?'Strike · J':'Close in · F to face';
     text=(s.grove?'Grove · '+s.pack.length+' left · ':'Ash Wolf ')+target.hp+'/3 · '+cue;
   }else if(s.boss.open && !s.bolts.some(v=>!v.returned) && !s.pulses.length)text='Keeper exposed · J up close';
   if(s.grove && !s.pack.includes(target) && !s.seals.includes(target) && target!==s.gate)text='Follow white waypoint · F';
@@ -120,8 +170,14 @@ function frame(now){
     while(clock>=step){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,
         (held('ArrowDown')-held('ArrowUp'))*step*1.35);
+      const before=s.earned;
       update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack,vault});
       vault=attack=reflect=dodge=false;
+      if(s.earned>before){
+        profile.souls+=s.earned-before;
+        save();gainUntil=performance.now()+2400;
+        $('#gain').textContent='+'+(s.earned-before)+' SOULS';
+      }
       clock-=step;
       if(s.stage==='lost'||s.stage==='won'){
         const won=s.stage==='won';

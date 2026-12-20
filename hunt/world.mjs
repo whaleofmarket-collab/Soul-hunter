@@ -6,7 +6,7 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
     stage:'seals',t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
-    checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,swing:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
+    checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
     boss:{x:0,z:-5,hp:4,open:0,max:4,action:0,timer:1.75},
@@ -103,13 +103,14 @@ function strike(s,input){
   s.heading=s.aim;
   const before=s.swing;
   s.swing=Math.max(0,before-step);
-  if(before<=.33 || s.swing>.33 || distance(s,target)>2.45)return;
+  if(before<=.33 || s.swing>.33 || distance(s,target)>s.reach)return;
   if(s.grove && !clear(s,target))return;
   if((target.x-s.x)*Math.sin(s.aim)-(target.z-s.z)*Math.cos(s.aim)<-.05)return;
   if(s.pack.length){
-    target.hp--;
+    target.hp=Math.max(0,target.hp-s.damage);
     target.state='stun';target.time=.78;
     if(!target.hp){
+      s.earned+=4;
       s.pack.splice(s.pack.indexOf(target),1);
       if(!s.pack.length && !s.seals.length)s.gate={x:0,z:0};
     }
@@ -120,6 +121,7 @@ function strike(s,input){
   s.echo={time:.38};
 }
 function victory(s){
+  s.earned+=12;
   s.stage='won';s.bolts=[];s.pulses=[];
 }
 export function update(s,input){
@@ -142,7 +144,7 @@ export function update(s,input){
   if(input.reflect && !s.cooldown){s.guard=.34;s.cooldown=.82;}
   if(input.dodge && !s.rest){
     s.dx=Math.sin(a);s.dz=-Math.cos(a);
-    s.dash=.16;s.rest=1.35;
+    s.dash=.16;s.rest=s.dashDelay;
   }
   s.moving=!!(length||s.dash);
   if(s.moving)s.heading=s.dash?Math.atan2(s.dx,-s.dz):a;
