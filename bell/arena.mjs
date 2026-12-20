@@ -183,10 +183,13 @@ export function createArena(gl){
       gl.uniform2f(shadow,(s.stage==='ritual'?s.beast.x:s.boss.x)-480,charge+s.flash);
       gl.bindVertexArray(vao);
       gl.enable(gl.DEPTH_TEST);
+      // Reserve the near half for actors. One depth clear for the full scene.
+      gl.depthRange(.5,1);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES,0,count);
+      gl.depthRange(0,1);
       gl.disable(gl.BLEND);
       gl.disable(gl.DEPTH_TEST);
       gl.bindVertexArray(null);

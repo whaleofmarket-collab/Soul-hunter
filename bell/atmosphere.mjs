@@ -16,19 +16,13 @@ uniform sampler2D landscape;
 uniform vec4 scene; // time, land, hunter x, Judgment charge
 out vec4 color;
 
-float hash(vec2 p){
-  vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
-  q+=dot(q,q.yzx+33.33);
-  return fract((q.x+q.y)*q.z);
-}
+uniform sampler2D grain;
 float noise(vec2 p){
-  vec2 i=floor(p),f=fract(p);
-  f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-             mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+  return texture(grain,(p+.5)/128.).r;
 }
 void main(){
   vec3 base=texture(landscape,uv).rgb;
+  if(uv.y<.15 || uv.y>.724){color=vec4(base,1.);return;}
   float t=scene.x;
   vec3 tint=mix(vec3(.32,.85,.77),vec3(1.,.61,.3),scene.y);
   float mask=smoothstep(.15,.38,uv.y)*(1.-smoothstep(.66,.724,uv.y));
@@ -37,7 +31,7 @@ void main(){
   vec2 field=uv*vec2(5.,13.)-vec2(drift,.09*t);
   float density=noise(field)*.65+noise(field*2.3+vec2(t*.06,0.))*.35;
   float ray=noise(vec2(19.*(uv.x+.31*uv.y),.16*t));
-  float veil=(smoothstep(.35,.8,density)*.14+pow(ray,4.)*.18)*mask;
+  float veil=(smoothstep(.35,.8,density)*.14+ray*ray*ray*ray*.18)*mask;
   vec2 delta=(uv-vec2(scene.z,.65))*vec2(1.78,1.);
   vec3 aura=vec3(.25,.95,.8)*.16*exp(-dot(delta,delta)*67.)*mask;
   color=vec4(base+tint*veil*(1.+scene.w)+aura,1.);
@@ -51,7 +45,7 @@ export function createAtmosphere(front,spatial=false,makeHunter=null,adaptive=fa
   surface.height=front.height;
   surface.style.cssText='position:absolute;inset:0;pointer-events:none';
   front.dataset.renderer='canvas';
-  let gl,program,texture,scene,source,arena,hunter;
+  let gl,program,texture,grain,scene,source,arena,hunter;
   function fallback(){
     front.dataset.renderer='canvas';
     surface.remove();
@@ -59,6 +53,7 @@ export function createAtmosphere(front,spatial=false,makeHunter=null,adaptive=fa
       if(arena)arena.dispose();
       if(hunter)hunter.dispose();
       if(texture)gl.deleteTexture(texture);
+      if(grain)gl.deleteTexture(grain);
       if(program)gl.deleteProgram(program);
     }
     gl=null;
@@ -84,6 +79,21 @@ export function createAtmosphere(front,spatial=false,makeHunter=null,adaptive=fa
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
     scene=gl.getUniformLocation(program,'scene');
+    // Hardware interpolation of a tileable 16 KiB noise field avoids twelve
+    // procedural hashes per shaded pixel. Keep landscape on unit zero.
+    const values=new Uint8Array(128*128);
+    let seed=8141;
+    for(let i=0;i<values.length;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      values[i]=seed>>>24;
+    }
+    grain=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,grain);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,128,128,0,gl.RED,gl.UNSIGNED_BYTE,values);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.uniform1i(gl.getUniformLocation(program,'grain'),1);
+    gl.activeTexture(gl.TEXTURE0);
     texture=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);

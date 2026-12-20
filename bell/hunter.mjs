@@ -187,6 +187,7 @@ export function createHunter(gl){
         drawActor(s,true,b.x,b.dir);
       }
       drawActor(s,false,s.x,s.face);
+      gl.depthRange(0,1);
       gl.disable(gl.DEPTH_TEST);
       gl.bindVertexArray(null);
     },
@@ -199,7 +200,7 @@ export function createHunter(gl){
   };
   function drawActor(s,predator,x,dir){
     const count=buildBones(s,data,predator);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.depthRange(predator ? .25 : 0,predator ? .5 : .25);
     gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*12);
     gl.uniform1f(origin,x);
     gl.uniform1f(face,dir);

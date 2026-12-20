@@ -240,3 +240,17 @@ The adaptive pass ended at 640 × 360. Frame pacing remains poor in the
 cloud browser. These figures do not predict phone performance. Keep the
 preview optional. Next isolate terrain and atmospheric shader cost on real
 hardware before enabling more expensive geometry.
+
+## Milestone 12 — atmospheric texture and depth passes
+
+WebGL now interpolates a deterministic 128 × 128 R8 noise texture for mist
+and rays. Pixels outside the effect band return the landscape directly.
+The arena, hostile rig and hunter use separate depth ranges and share one
+depth clear. Forced context loss restored Canvas in Chromium.
+
+In paired headless Chromium runs of 225 poses per configuration, all median
+intervals were 16.7 ms. Counts over 25 ms changed from 108 to 81 for fixed
+rigs and from 91 to 26 for adaptive rigs. Both adaptive passes ended at 768
+pixels wide. Atmosphere-only counts increased from 2 to 12, 3D sprites from
+32 to 35, and Canvas stayed at zero. These are isolated samples with variable
+host load, not a general speedup claim. Recheck on mobile GPUs.
