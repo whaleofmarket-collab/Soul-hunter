@@ -1,0 +1,103 @@
+export const step=1/60;
+export const radius=12;
+export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export function create(){
+  return {
+    stage:'seals',t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
+    hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
+    dash:0,rest:0,dx:0,dz:0,echo:null,
+    seals:[{x:0,z:3},{x:-6,z:-1},{x:6,z:-1}],
+    boss:{x:0,z:-5,hp:4,max:4,action:0,timer:1.75},
+    bolts:[],pulses:[]
+  };
+}
+export function camera(s){
+  const pitch=s.pitch, yaw=s.yaw;
+  const f=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
+  const r=[Math.cos(yaw),0,Math.sin(yaw)];
+  const u=[Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];
+  return {f,r,u,eye:[s.x+r[0]*.85-f[0]*4.4,1.64-f[1]*4.4,s.z+r[2]*.85-f[2]*4.4]};
+}
+export function look(s,dx,dy){
+  s.yaw+=dx;
+  s.pitch=Math.max(-.08,Math.min(.94,s.pitch+dy));
+}
+function hurt(s){
+  if(s.hurt || s.dash)return;
+  s.hp--;
+  s.hurt=1.3;
+  if(!s.hp)s.stage='lost';
+}
+export function nearest(s){
+  return s.seals.reduce((a,b)=>distance(s,b)<distance(s,a)?b:a,s.seals[0]||s.boss);
+}
+export function update(s,input){
+  if(s.stage==='lost'||s.stage==='won')return;
+  s.t+=step;
+  for(const k of ['guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
+  if(s.echo && (s.echo.time-=step)<=0)s.echo=null;
+  const forward=input.forward||0,side=input.side||0;
+  const length=Math.hypot(forward,side);
+  const a=s.yaw+Math.atan2(side,forward);
+  if(input.reflect && !s.cooldown){s.guard=.34;s.cooldown=.82;}
+  if(input.dodge && !s.rest){
+    s.dx=Math.sin(a);s.dz=-Math.cos(a);
+    s.dash=.16;s.rest=1.35;
+  }
+  s.moving=!!(length||s.dash);
+  if(s.moving)s.heading=s.dash?Math.atan2(s.dx,-s.dz):a;
+  else if(s.stage==='boss')s.heading=Math.atan2(s.boss.x-s.x,s.z-s.boss.z);
+  else s.heading=s.yaw;
+  if(s.moving){
+    s.x+=step*(s.dash?s.dx*19:Math.sin(a)*5.5);
+    s.z+=step*(s.dash?s.dz*19:-Math.cos(a)*5.5);
+  }
+  const b=s.boss,d=distance(s,b);
+  if(d<1.6){
+    s.x=b.x+1.6*(s.x-b.x)/(d||1);
+    s.z=b.z+1.6*(d?(s.z-b.z)/d:1);
+  }
+  const scale=Math.max(1,Math.hypot(s.x,s.z)/radius);
+  s.x/=scale;s.z/=scale;
+  if(s.stage==='seals'){
+    s.seals=s.seals.filter(p=>distance(s,p)>1);
+    if(!s.seals.length)s.stage='boss';
+    return;
+  }
+  b.timer-=step;
+  if(b.timer<=0){
+    b.action++;
+    b.timer=b.hp<=2?1.85:2.55;
+    if(b.hp<=2 && b.action%2===0)s.pulses.push({x:s.x,z:s.z,time:1.1});
+    else{
+      const speed=(b.hp<=2?8:6.5)/distance(s,b);
+      s.bolts.push({x:b.x,z:b.z,vx:(s.x-b.x)*speed,vz:(s.z-b.z)*speed,returned:false});
+    }
+  }
+  for(const p of s.pulses){
+    p.time-=step;
+    if(p.time<=0 && distance(p,s)<2.6)hurt(s);
+  }
+  s.pulses=s.pulses.filter(p=>p.time>0);
+  if(!s.hp)return;
+  for(let i=s.bolts.length-1;i>=0;i--){
+    const v=s.bolts[i];
+    v.x+=v.vx*step;v.z+=v.vz*step;
+    if(v.returned){
+      if(distance(b,v)<.7){
+        s.bolts.splice(i,1);
+        s.flash=.28;
+        if(--b.hp===0){s.stage='won';s.bolts=[];s.pulses=[];return;}
+      }
+    }else if(distance(s,v)<(s.guard?1.4:.54)){
+      if(s.guard){
+        const speed=14/Math.max(.001,distance(v,b));
+        v.vx=(b.x-v.x)*speed;v.vz=(b.z-v.z)*speed;
+        v.returned=true;s.cooldown=0;s.echo={time:.38};
+      }else{
+        hurt(s);s.bolts.splice(i,1);
+        if(!s.hp)return;
+      }
+    }else if(Math.hypot(v.x,v.z)>15)s.bolts.splice(i,1);
+  }
+}

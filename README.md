@@ -1,4 +1,14 @@
-# Soul Harvest
+# Soul Hunter
+
+## The Sunken Court · PC preview
+
+Run `py -m http.server 8080` on Windows or `python3 -m http.server 8080` from the repository root. Open [the third-person encounter](http://localhost:8080/hunt.html) or the server root and select **Enter in 3D**. Requires WebGL2 and a keyboard.
+
+Use WASD to move, drag or use arrows to look, and press F to face the nearest seal or Keeper. Walk through three seals. Tap Space just before each orb hits to send it back. Shift dashes out of marked ground. Escape pauses.
+
+The menu also links to [Bellbound](http://localhost:8080/bell.html) and [Classic](http://localhost:8080/index.html) with touch controls.
+
+## Soul Harvest · Classic
 
 A mobile-first survival game seen from the side, the way a hand-drawn side-on adventure is framed.
 One thumb to walk, one to aim, and the gun keeps firing on its own. Four dying lands, escalating

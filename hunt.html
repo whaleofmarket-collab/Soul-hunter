@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Soul Hunter · The Sunken Court</title>
+<style>
+*{box-sizing:border-box;user-select:none}body{margin:0;background:#071219;color:#fff4d9;font:15px system-ui}
+canvas,aside{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+aside{display:grid;place-items:center;background:linear-gradient(90deg,#030d17d9,#05101d80,#030d17d9);overflow:auto;padding:16px}
+section{max-width:620px;text-align:center;padding:clamp(16px,5vh,48px) 25px;background:#06131dec;border:1px solid #ecce892e;border-radius:12px}
+h1{font:normal clamp(30px,6vw,67px) Georgia;letter-spacing:.065em;margin:12px 0}
+small{letter-spacing:.32em;color:#e3c587;font-weight:bold}
+p{line-height:1.65;color:#bdd1d3;margin:10px auto 20px}
+button,a{font:600 14px system-ui;color:#b1fae3;padding:11px 16px;cursor:pointer;text-decoration:none}
+button{border:1px solid #ffffff38;background:#061924c9;border-radius:6px}
+#go{color:#10232b;background:#ffdea0;padding:13px 35px;margin-bottom:16px}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 3%;background:linear-gradient(#041018dc,transparent);pointer-events:none;gap:12px}
+footer{bottom:0;background:linear-gradient(transparent,#041018db);font-size:13px}
+button{pointer-events:auto}#life{color:#8cfbd6;letter-spacing:3px}
+#tip{text-align:center;color:#fff1b7;text-shadow:0 2px 6px black;font-weight:650}
+#map{position:fixed;width:126px;height:126px;inset:auto 3% 68px auto;pointer-events:none}
+[hidden]{display:none!important}
+@media(max-height:500px){header,footer{padding:7px 2%;font-size:12px}section{padding:10px}p{font-size:12px;line-height:1.35}#map{width:85px;height:85px;bottom:48px}}
+</style>
+<canvas id="scene"></canvas><canvas id="map" width="252" height="252"></canvas>
+<header><b id="life"></b><span id="tip"></span><button id="pause">Pause</button></header>
+<footer><span>WASD move · Drag to look · F face target</span><span id="skills"></span></footer>
+<aside><section>
+<small>THE SUNKEN COURT</small>
+<h1>SOUL HUNTER</h1>
+<p id="info">Walk through three gold seals to awaken the Bell Keeper.<br>Reflect four orbs to break its curse.<br><br>WASD to move · Drag or use arrow keys to look<br>F to face the target · Space to reflect · Shift to dash</p>
+<button id="go">Enter in 3D</button><div><a href="bell.html">Bellbound</a><a href="index.html">Classic</a></div>
+</section></aside>
+<script type="module" src="hunt/play.mjs"></script>
+</html>

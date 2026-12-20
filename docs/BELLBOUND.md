@@ -271,3 +271,11 @@ the Fury floor attack and reached the crossing with five hearts. Staged
 checks covered the second boss and forced context loss. The Hollow Saint
 and sentries remain sprites. Next give the Saint its own rig with distinct
 poses for Judgment, seal placement and recovery.
+
+## Milestone 14 · The Sunken Court
+
+The bare server root now opens hunt.html. Explicit index.html keeps Classic and bell.html keeps Bellbound. The new PC encounter has its own JavaScript simulation in hunt/world.mjs at 60 Hz. It reuses the hunter and Keeper rigs with an instanced WebGL2 renderer, perspective shoulder camera, camera-relative movement and rotating minimap. It does not change saves or the Bellbound Rust/WASM simulation.
+
+Collect three seals, reflect four orbs and evade marked ground in the second phase. See README for controls. Run node hunt/test.mjs for camera, movement, defeat and victory coverage. Chromium automation exercised root launch, seal collection, victory, restart, pause, earlier page launches and WebGL2 fallback. All five bell test scripts passed.
+
+This is one keyboard-controlled arena. Campaign progression, additional enemies and touch input remain outside this preview. Hardware performance on Windows remains unmeasured.
