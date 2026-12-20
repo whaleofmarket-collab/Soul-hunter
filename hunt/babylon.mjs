@@ -1,3 +1,4 @@
+import {atmosphere} from './atmosphere.mjs';
 import {geometry} from './geometry.mjs';
 import {camera} from './world.mjs';
 import {renderer} from './render.mjs';
@@ -75,7 +76,7 @@ async function makeScene(B,engine,canvas,initial){
   scene.activeCamera=cam;
   scene.fogMode=B.Scene.FOGMODE_EXP2;
   const ambient=new B.HemisphericLight('Sky',new B.Vector3(0,1,0),scene);
-  ambient.intensity=.93;
+  ambient.intensity=.69;
   ambient.groundColor=new B.Color3(.35,.38,.43);
   const sun=new B.DirectionalLight('Moon',new B.Vector3(.5,-.85,.35),scene);
   sun.intensity=2.1;
@@ -89,6 +90,7 @@ async function makeScene(B,engine,canvas,initial){
     tex.uScale=tex.vScale=i?32:19;
     tex.wrapU=tex.wrapV=B.Texture.MIRROR_ADDRESSMODE;
     mat.albedoTexture=tex;
+    mat.albedoColor=i?new B.Color3(.72,.54,.42):new B.Color3(.29,.44,.55);
     return mat;
   });
   const moon=B.MeshBuilder.CreateSphere('Moon',{diameter:7},scene);
@@ -116,6 +118,7 @@ async function makeScene(B,engine,canvas,initial){
     return disc;
   });
   const build=geometry(),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
+  const lighting=atmosphere(B,scene,sun,ground,moon);
   let grove=null,spirit;
   if(B.SceneLoader.IsPluginForExtensionAvailable('.gltf')){
     try{
@@ -136,12 +139,13 @@ async function makeScene(B,engine,canvas,initial){
       environment(data,0,base);
       ground.material=floors[Number(grove)];
       boundary.setEnabled(!grove);
-      scene.fogDensity=grove?.037:.034;
+      scene.fogDensity=grove?.029:.026;
       scene.fogColor=grove?new B.Color3(.53,.19,.085):new B.Color3(.075,.19,.235);
       scene.clearColor=B.Color4.FromColor3(scene.fogColor);
       sun.diffuse=grove?new B.Color3(1,.65,.39):new B.Color3(.85,.94,1);
     }
     actors(data,base,count);
+    lighting(s);
     if(spirit)spirit.position.set(s.x-.72*Math.cos(s.heading),1.85+s.lift+.09*Math.sin(s.t*3),s.z-.72*Math.sin(s.heading));
     const p=s.pulses[0];
     for(const ring of [pulse,fuse]){

@@ -35,6 +35,15 @@ export function geometry(){
     const a=i*2.4,r=12.8+1.9*Math.sin(i)**2;
     segment(polar(a,r,0),polar(a,r+.25,.13+.48*Math.sin(i*37)**2),.42,.09,slate);
   }
+  function ridges(){
+    // Two staggered silhouettes hide the ground plane's far edge.
+    for(let i=0;i<96;i++){
+      const a=i*Math.PI/48,r=i%2?38:46;
+      const h=3+3*Math.sin(a*4)**2+5*Math.sin(i*18.7)**2;
+      segment(polar(a,r,-2),polar(a+.05*Math.sin(i),r,h),6.4,.22,slate);
+    }
+  }
+  ridges();
   const staticCount=count;
   // Keep the forest in its own instance range so only one landscape draws.
   const court=data.slice(0,count*12);
@@ -50,6 +59,10 @@ export function geometry(){
       segment(end,[end[0],end[1]+1.6,end[2]],2.25,.25,leaf);
     }
     segment(tree(0),tree(.7+i%4*.43),1.3,.32,slate);
+    for(let j=0;j<2;j++){
+      const bush=polar(a+j*.06,r-2,0);
+      segment(bush,[bush[0]+.4,.9+1.4*Math.sin(i+j)**2,bush[2]],1.45,.19,j?wood:leaf);
+    }
   }
   for(const [i,[x,z]] of rim.entries()){
     const [u,v]=rim[(i+1)%rim.length];
@@ -64,6 +77,7 @@ export function geometry(){
     segment([x,.75,z],[x,.83,z],r-.38,r-.4,amber);
     segment([x,.83,z],[x,1.05,z],r-.4,r-.6,stone);
   }
+  ridges();
   const forest=data.slice(0,count*12);
   let grove=null;
   function figure(s,role,x,z,heading,scale){
@@ -97,6 +111,13 @@ export function geometry(){
       ring(v.x,y,v.z,.52,s.t,amber);
       segment([v.x,y-.38,v.z],[v.x,y,v.z],.015,.15,brass);
       segment([v.x,y,v.z],[v.x,y+.38,v.z],.15,.015,amber);
+    }
+    // Deterministic motes drift with simulation time and stop while paused.
+    for(let i=0;i<96;i++){
+      const a=i*2.4+.042*s.t,r=3+15*((i*.618)%1);
+      const y=(s.t*(s.grove?.72:.29)+i*1.73)%6;
+      const p=polar(a,r,y),size=.019*Math.sin(y*Math.PI/6);
+      segment(p,[p[0]+.018,y+(s.grove?.092:.034),p[2]],size,.002,s.grove?amber:cyan);
     }
     // Lanterns between the arches, with drifting sparks.
     for(let i=0;!s.grove && i<12;i++){

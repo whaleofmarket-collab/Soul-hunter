@@ -381,3 +381,9 @@ Run node hunt/oracle.test.mjs for spell outcomes and node hunt/test.mjs for the 
 The four-health Keeper opens with reflectable bolts. At two health it fractures a strip through the hunter. At one health it marks two perpendicular strips. Both melee and reflected hits trigger the transitions. Gold lines mark the boundaries for 1.25 seconds before a 0.65-second burn. Leave every marked strip. The attack returns every fourth action alongside the existing pulse and bolt rotation. Crown shards and HUD cues distinguish the later phases.
 
 Run node hunt/fracture.test.mjs for timing, recurrence, cleanup and rewards. The complete hunt/test.mjs route now uses lateral and diagonal escapes to win at full health. Software Chromium checks used a seeded final-phase encounter for each renderer.
+
+## Milestone 36 · Moonlit Court and Ember Grove
+
+Babylon renders a procedural twilight sky with distinct Court and Grove palettes, a fixed 1024-pixel directional shadow map, cooler stone and warmer loam, and a local light at the Keeper or violet shrine. The Keeper light intensifies during fractures. Both Babylon and Lite draw layered mountain ridges, Grove undergrowth and drifting motes tied to simulation time. Lite retains its shader sky and simpler lighting.
+
+Run node hunt/backend.test.mjs to check geometry limits, deterministic paused frames and static scenery. Check the violet hex and the final crossed fractures in each backend after lighting edits. Hardware frame times remain unmeasured.

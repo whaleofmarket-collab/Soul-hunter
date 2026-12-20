@@ -20,6 +20,11 @@ for(const grove of [false,true,false]){
   const {data,count,base}=build(s);
   assert.ok(base>0 && base<=900 && count>base && count-base<=900);
   assert.ok(data.subarray(0,count*12).every(Number.isFinite));
+  const frame=data.slice(0,count*12);
+  assert.deepEqual(build(s).data.slice(0,count*12),frame);
+  const later=build({...s,t:s.t+.5});
+  assert.deepEqual(later.data.slice(0,base*12),frame.slice(0,base*12));
+  assert.notDeepEqual(later.data.slice(base*12,count*12),frame.slice(base*12));
   s.gate={x:s.x,z:s.z};
   s.seals=[];
   s.pack=[];
