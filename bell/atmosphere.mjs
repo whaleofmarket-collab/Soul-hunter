@@ -1,3 +1,4 @@
+import {createArena} from './arena.mjs';
 // Optional WebGL2 landscape. The foreground stays on the transparent game canvas.
 const vertex=`#version 300 es
 out vec2 uv;
@@ -41,17 +42,18 @@ void main(){
   color=vec4(base+tint*veil*(1.+scene.w)+aura,1.);
 }`;
 
-export function createAtmosphere(front){
+export function createAtmosphere(front,spatial=false){
   const surface=document.createElement('canvas');
   surface.width=front.width;
   surface.height=front.height;
   surface.style.cssText='position:absolute;inset:0;pointer-events:none';
   front.dataset.renderer='canvas';
-  let gl,program,texture,scene,source;
+  let gl,program,texture,scene,source,arena;
   function fallback(){
     front.dataset.renderer='canvas';
     surface.remove();
     if(gl && !gl.isContextLost()){
+      if(arena)arena.dispose();
       if(texture)gl.deleteTexture(texture);
       if(program)gl.deleteProgram(program);
     }
@@ -59,8 +61,9 @@ export function createAtmosphere(front){
     return false;
   }
   try{
-    gl=surface.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+    gl=surface.getContext('webgl2',{alpha:false,antialias:false,depth:spatial});
     if(!gl)return null;
+    if(spatial)arena=createArena(gl);
     program=gl.createProgram();
     for(const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
       const shader=gl.createShader(type);
@@ -93,10 +96,12 @@ export function createAtmosphere(front){
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,layer);
         if(gl.getError()!==gl.NO_ERROR)return fallback();
         source=state.level;
-        front.dataset.renderer='webgl2';
+        front.dataset.renderer=spatial?'3d':'webgl2';
       }
+      gl.useProgram(program);
       gl.uniform4f(scene,state.t,state.level,state.x/960,state.beam?1-state.beam.time/3:0);
       gl.drawArrays(gl.TRIANGLES,0,3);
+      if(arena)arena.draw(state);
       return true;
     }catch(error){
       console.warn('Landscape draw failed',error);

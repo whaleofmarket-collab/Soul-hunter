@@ -144,3 +144,29 @@ acquisition and consumption, failed casts, flanking and Judgment entry.
 Browser checks earned Fusion by playing the opening ritual, then spent it
 against the Bell Keeper using touch with Rust and Q with JS. Next evaluate
 whether players notice the choice to spend early or save for the boss.
+
+## Milestone 9 — perspective arenas
+
+Select **3D preview** from the Bellbound menu, or open
+[the preview](../bell.html?renderer=3d) over HTTP. The regular entry keeps
+Canvas as the default. The separate webgl2 option retains atmosphere only.
+The 3D option adds one depth-tested mesh pass per frame. Missing WebGL2
+or context loss returns the foreground to the full Canvas landscape.
+
+The Drowned Choir uses forked trees and root spurs. The Salt Cathedral uses
+arches, columns and crystal clusters. Both use a beveled stone floor. Each
+act has one deterministic vertex buffer, replaced on act change. The camera
+follows the hunter and rises during boss attacks. The projection preserves
+the combat plane at Z = 0. Reduced motion disables the camera movement.
+The light follows the hunter and intensifies during guard. Judgment and
+boss hits add a second light. Characters, combat indicators and the HUD
+remain sprites and Canvas graphics. The distant scenery is painted.
+
+Run node bell/arena.test.mjs and node bell/test.mjs from the repository
+root. The geometry tests check determinism, finite data, normals, depth
+bounds, foreground clearance and a one MiB buffer budget. Headless Chromium
+checks included entry through the menu, movement, a staged Judgment scene,
+forced context loss, a blocked WebGL2 context, atmosphere only, Canvas,
+touch controls and pause/resume. Physical mobile frame time and thermal
+behavior are still unmeasured. Next compare frame pacing across all three
+paths and prototype a rigged character on the fixed combat plane.

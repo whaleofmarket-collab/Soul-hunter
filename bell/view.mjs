@@ -10,10 +10,17 @@ const $=q=>document.querySelector(q);
 const surface=$('canvas');
 surface.dataset.renderer='canvas';
 let atmosphere=null;
-if(new URLSearchParams(location.search).get('renderer')==='webgl2'){
+const params=new URLSearchParams(location.search);
+const mode=params.get("renderer");
+if(mode==="3d"){
+  params.delete("renderer");
+  $("#scene").textContent="2D mode";
+}else params.set("renderer","3d");
+$("#scene").href="bell.html"+(params.size?"?"+params:"");
+if(mode==='webgl2' || mode==='3d'){
   try {
     const {createAtmosphere}=await import('./atmosphere.mjs');
-    atmosphere=createAtmosphere(surface);
+    atmosphere=createAtmosphere(surface,mode==='3d');
   } catch(error){ console.warn('Using Canvas landscape',error); }
 }
 const {draw}=createRenderer(surface,{atmosphere});
