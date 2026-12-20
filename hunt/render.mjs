@@ -1,3 +1,4 @@
+import {rim,rocks} from './terrain.mjs';
 import {camera,radius} from './world.mjs';
 import {buildBones} from '../bell/hunter.mjs';
 
@@ -42,7 +43,7 @@ void main(){
   floorColor+=vec3(.06,.32,.28)*exp(-d*1.25);
   floorColor*=1.-.85*exp(-d*d*4.);
   if(grove<.5)floorColor+=vec3(.44,.12,.02)*exp(-distance(p,boss)*.74);
-  floorColor+=vec3(.19,.62,.56)*(ring(r-12.,.028)+.38*ring(r-11.79,.018)+shield*ring(d-1.4,.04));
+  floorColor+=vec3(.19,.62,.56)*((1.-grove)*(ring(r-12.,.028)+.38*ring(r-11.79,.018))+shield*ring(d-1.4,.04));
   for(int i=0;i<3;i++){
     float a=distance(p,seals[i].xy);
     floorColor+=seals[i].z*vec3(1.,.61,.12)*(ring(a-1.,.04)+.55*ring(a-.8,.015)+.6*exp(-a));
@@ -168,7 +169,7 @@ export function renderer(canvas,onReady){
   const court=data.slice(0,count*12);
   count=0;
   for(let i=0;i<52;i++){
-    const a=i*2.4,r=17.8+6*Math.sin(i)**2,h=5+5*Math.cos(i*17)**2;
+    const a=i*2.4,r=25+6*Math.sin(i)**2,h=5+5*Math.cos(i*17)**2;
     const wood=[.18,.075,.04],leaf=i%2?[.85,.19,.035]:[.48,.06,.02];
     const tree=(y,dr=0)=>polar(a,r+dr,y);
     segment(tree(0),tree(h,1),.68,.16,wood);
@@ -178,6 +179,19 @@ export function renderer(canvas,onReady){
       segment(end,[end[0],end[1]+1.6,end[2]],2.25,.25,leaf);
     }
     segment(tree(0),tree(.7+i%4*.43),1.3,.32,slate);
+  }
+  for(const [i,[x,z]] of rim.entries()){
+    const [u,v]=rim[(i+1)%rim.length];
+    segment([x,.05,z],[u,.05,v],.055,.055,amber);
+    for(let j=0;j<14;j++){
+      const a=x+(u-x)*j/14,b=z+(v-z)*j/14;
+      segment([a*1.06,0,b*1.06],[a*1.06,.24+.4*Math.sin(j)**2,b*1.06],.66,.22,slate);
+    }
+  }
+  for(const {x,z,r} of rocks){
+    segment([x,0,z],[x,.75,z],r-.2,r-.38,slate);
+    segment([x,.75,z],[x,.83,z],r-.38,r-.4,amber);
+    segment([x,.83,z],[x,1.05,z],r-.4,r-.6,stone);
   }
   const forest=data.slice(0,count*12);
   let grove=null;
@@ -234,7 +248,7 @@ export function renderer(canvas,onReady){
       segment([v.x,y,v.z],[v.x,y+.38,v.z],.15,.015,amber);
     }
     // Lanterns between the arches, with drifting sparks.
-    for(let i=0;i<12;i++){
+    for(let i=0;!s.grove && i<12;i++){
       const a=i*Math.PI/6, base=polar(a,17,5),lamp=polar(a,17,3+.2*Math.sin(s.t+i));
       segment(base,lamp,.025,.025,brass);
       segment(lamp,polar(a,17,lamp[1]-.42),.21,.1,amber);

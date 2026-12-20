@@ -291,3 +291,7 @@ The renderer reuses the predator rig, adds a swing trail and landing marker, and
 A cyan gate links the opening wolf encounter to a second arena. Two wolves pursue independently with a staggered start. F and melee assist target the nearest wolf. Clear both, claim two seals and return to the Keeper. The violet shrine is optional and absorbs one hit, even across a gate. Restart resets the run. The two arenas share a circular footprint and use instant transitions.
 
 Chromium automation cleared the full route without the shrine. The hunt simulation tests cover both routes including shield consumption. Run node hunt/test.mjs and all five bell test scripts.
+
+## Milestone 17 · Grove navigation
+
+The grove now uses a seven-sided perimeter and five collision stones. Terrain geometry drives the minimap, player bounds and wolf navigation. A cached visibility graph supplies A* detours for pursuit and F targeting. Strikes and wolf attacks require clear sight. Run node hunt/terrain.test.mjs alongside hunt/test.mjs and the bell tests. The grove floor remains level.

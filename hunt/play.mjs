@@ -1,3 +1,4 @@
+import {rocks,rim} from './terrain.mjs';
 import {create,update,step,look,nearest,distance,radius} from './world.mjs';
 import {renderer} from './render.mjs';
 
@@ -72,29 +73,38 @@ function hud(){
   if(s.pulses.some(p=>distance(p,s)<2.6))text='Leave the red circle!';
   else if(s.bolts.some(b=>!b.returned && distance(s,b)<2.8))text='Reflect now · Space';
   if(s.gate)text=s.grove?'Return to Keeper · F'+(s.shrine?' / Violet shrine grants shield':''):'Enter Ember Grove · F';
-  if(s.pack.length){
+  if(s.pack.length && s.pack.includes(target)){
     const cue=target.state==='warn'?'Dash or interrupt':distance(s,target)<2.45?'Strike · J':'Close in · F to face';
     text=(s.grove?'Grove · '+s.pack.length+' left · ':'Ash Wolf ')+target.hp+'/3 · '+cue;
   }else if(s.boss.open && !s.bolts.some(v=>!v.returned) && !s.pulses.length)text='Keeper exposed · J up close';
+  if(s.grove && !s.pack.includes(target) && !s.seals.includes(target) && target!==s.gate)text='Follow white waypoint · F';
   $('#tip').textContent=text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
     '    /    Shift · '+(s.rest?s.rest.toFixed(1):'Dash');
   map.clearRect(0,0,252,252);
   map.save();
   map.translate(126,126);
+  const unit=s.grove?5.7:9;
   function dot(x,z,r,color){
-    map.beginPath();map.arc(x*9,z*9,r,0,Math.PI*2);map.fillStyle=color;map.fill();
+    map.beginPath();map.arc(x*unit,z*unit,r,0,Math.PI*2);map.fillStyle=color;map.fill();
   }
   dot(0,0,radius*9+4,'#a1f2de88');
   dot(0,0,radius*9,'#06131eec');
   map.rotate(-s.yaw);
+  if(s.grove){
+    map.beginPath();
+    for(const [x,z] of rim)map.lineTo(x*unit,z*unit);
+    map.closePath();map.strokeStyle='#ffae59';map.stroke();
+    for(const b of rocks)dot(b.x,b.z,b.r*unit,'#a97b65');
+    dot(target.x,target.z,4,'white');
+  }
   if(!s.grove)dot(s.boss.x,s.boss.z,10,'#ff7461');
   if(s.gate)dot(s.gate.x,s.gate.z,12,'#66ffeb');
   if(s.shrine)dot(s.shrine.x,s.shrine.z,11,'#cc82ff');
   for(const w of s.pack)dot(w.x,w.z,10,'#ff4324');
   for(const v of s.seals)dot(v.x,v.z,9,'#ffdb75');
   for(const v of s.bolts)dot(v.x,v.z,5,v.returned?'#80ffcc':'#ff6957');
-  map.translate(s.x*9,s.z*9);map.rotate(s.yaw);
+  map.translate(s.x*unit,s.z*unit);map.rotate(s.yaw);
   map.beginPath();map.moveTo(0,-17);map.lineTo(-10,10);map.lineTo(10,10);
   map.fillStyle='#82ffda';map.fill();
   map.restore();

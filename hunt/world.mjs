@@ -1,3 +1,4 @@
+import {clear,constrain,waypoint} from './terrain.mjs';
 export const step=1/60;
 export const radius=12;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -32,10 +33,14 @@ function hurt(s){
 export function closestWolf(s){
   return s.pack.reduce((a,b)=>!a||distance(s,b)<distance(s,a)?b:a,null);
 }
-export function nearest(s){
+function objective(s){
   if(s.pack.length)return closestWolf(s);
   if(s.gate)return s.gate;
   return s.seals.reduce((a,b)=>distance(s,b)<distance(s,a)?b:a,s.seals[0]||s.boss);
+}
+export function nearest(s){
+  const target=objective(s);
+  return s.grove?waypoint(s,target):target;
 }
 function wolf(x,z,delay=0){
   return {x,z,state:delay?'wait':'hunt',heading:Math.PI,time:delay,hp:3};
@@ -45,16 +50,17 @@ function crossGate(s){
   Object.assign(s,{x:0,z:7,yaw:0,heading:0,pitch:.26,dash:0,swing:0,gate:null,shrine:null});
   if(s.grove){
     s.pack=[wolf(-3,1),wolf(5,-3,1.35)];
-    s.seals=[{x:-6,z:-2},{x:6,z:-2}];
-    s.shrine={x:-9,z:4};
+    s.seals=[{x:-13,z:-4},{x:14,z:-4}];
+    s.shrine={x:-12,z:7};
   }else s.stage='boss';
 }
 function wolfTurn(s,w){
   w.time=Math.max(0,w.time-step);
   if(w.state==='hunt'){
-    w.heading=Math.atan2(s.x-w.x,w.z-s.z);
+    const goal=s.grove?waypoint(w,s):s;
+    w.heading=Math.atan2(goal.x-w.x,w.z-goal.z);
     const d=distance(w,s);
-    if(d>3.7){
+    if(d>3.7 || goal!==s){
       w.x+=Math.sin(w.heading)*step*3.4;
       w.z-=Math.cos(w.heading)*step*3.4;
     }else{
@@ -66,7 +72,7 @@ function wolfTurn(s,w){
     w.x+=(w.tx-.84*Math.sin(w.heading)-w.x)*k;
     w.z+=(w.tz+.84*Math.cos(w.heading)-w.z)*k;
     if(!w.time){
-      if(distance(s,w)<1.35)hurt(s);
+      if(distance(s,w)<1.35 && (!s.grove||clear(w,s)))hurt(s);
       w.state='stun';w.time=1.25;
     }
   }else if(!w.time){
@@ -85,6 +91,7 @@ function strike(s,input){
   const before=s.swing;
   s.swing=Math.max(0,before-step);
   if(before<=.33 || s.swing>.33 || distance(s,target)>2.45)return;
+  if(s.grove && !clear(s,target))return;
   if((target.x-s.x)*Math.sin(s.aim)-(target.z-s.z)*Math.cos(s.aim)<-.05)return;
   if(s.pack.length){
     target.hp--;
@@ -128,8 +135,11 @@ export function update(s,input){
     s.x=b.x+1.6*(s.x-b.x)/(d||1);
     s.z=b.z+1.6*(d?(s.z-b.z)/d:1);
   }
-  const scale=Math.max(1,Math.hypot(s.x,s.z)/radius);
-  s.x/=scale;s.z/=scale;
+  if(s.grove)constrain(s);
+  else{
+    const scale=Math.max(1,Math.hypot(s.x,s.z)/radius);
+    s.x/=scale;s.z/=scale;
+  }
   b.open=Math.max(0,b.open-step);
   strike(s,input);
   if(s.stage==='won')return;
@@ -137,7 +147,10 @@ export function update(s,input){
     s.ward=true;s.shrine=null;
   }
   if(s.pack.length){
-    for(const w of s.pack)wolfTurn(s,w);
+    for(const w of s.pack){
+      wolfTurn(s,w);
+      if(s.grove)constrain(w);
+    }
     return;
   }
   if(s.stage==='seals'){
@@ -146,7 +159,7 @@ export function update(s,input){
     }else{
       s.seals=s.seals.filter(p=>distance(s,p)>1);
       if(!s.seals.length){
-        if(s.grove)s.gate={x:0,z:-9};
+        if(s.grove)s.gate={x:0,z:-14};
         else s.pack.push(wolf(0,0));
       }
     }
