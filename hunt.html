@@ -7,11 +7,12 @@
 <canvas id="scene"></canvas><canvas id="map" width="252" height="252"></canvas>
 <header>
 <div class="vital"><label>HUNTER <b id="life"></b></label><meter id="health" min="0"></meter>
+<div id="focus"></div>
 <small id="gain"></small></div>
 <div class="goal"><span id="tip"></span><meter id="enemy" min="0" hidden></meter></div>
 <div><button id="bag">Forge <span class="balance"></span></button> <button id="pause">Pause</button></div>
 </header>
-<footer><span>WASD move · Drag look · F face · J strike · E vault</span><span id="skills"></span></footer>
+<footer><span>WASD move · Drag look · F face · J strike · K cleave after a hit · Q mend at 3 Focus<br>E vault</span><span id="skills"></span></footer>
 <div id="cinema" hidden><div role="status"><h2></h2><p></p></div><button id="skip">Skip · Space</button></div>
 <aside><section>
 <small>◆ &nbsp; EMBER RISING &nbsp; / &nbsp; WEB</small>
@@ -21,7 +22,7 @@
 <button id="smith">Soul Forge &nbsp; <span class="balance"></span></button>
 <button id="sound" aria-pressed="true">Sound on · M</button>
 <button id="inspect" disabled>View Warden · P</button>
-<details><summary>Controls</summary><p>WASD move · Drag or arrows look · F face target<br>J strike · E vault · Shift dash · Space reflect<br>B forge · Esc pause · Follow cyan gates</p></details>
+<details><summary>Controls</summary><p>WASD move · Drag or arrows look · F face target<br>J strike · K cleave after a hit · Q mend at 3 Focus<br>E vault · Shift dash · Space reflect<br>B forge · Esc pause · Follow cyan gates</p></details>
 <nav><a href="bell.html">Bellbound</a><a href="index.html">Classic</a></nav><div id="backend">Checking graphics…</div>
 </section></aside>
 <div id="portrait" hidden><span>THE WARDEN</span><button id="zoom">Full figure</button> <button id="leave">Back · Esc</button><p>Drag or use arrows to rotate</p></div>

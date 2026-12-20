@@ -14,6 +14,8 @@ Run `py -m http.server 8080` on Windows or `python3 -m http.server 8080` from th
 
 Use WASD to move, drag or use arrows to look, and press F to face the active target. Walk through three seals. After the first, face the Ash Wolf with F. Tap J to strike within 2.45 metres or dash out of its leap and counterattack. Enter the cyan gate to Ember Grove. Face a nearby amber-banded stone and press E to vault it. Vault and dash share a cooldown. Follow the white minimap waypoint and press F again at turns to navigate around stones. Defeat the wolf and Thorn Oracle, collect two seals and return through the northern gate. The optional violet shrine grants a one-hit shield that lasts until struck or the run ends. Tap Space just before each orb hits to send it back. A cyan ring gives you 1.65 seconds to land one bonus strike on the Keeper. Shift dashes out of marked ground. Escape pauses.
 
+After a J hit, press K to sweep nearby enemies or J again after recovery for extra single-target damage. Hits and reflections build Focus. When injured at three Focus, press Q to heal. Upgrade Soul Mend in the Forge to refresh dash and heal more.
+
 After the Keeper falls, follow the cyan gate to Glass Shoal. Sidestep the Glass Rays’ red lanes, then strike during recovery. When the Tide Crown sends out a ring, press Space just before contact and strike the exposed core with J. Repeat three times for 18 souls. The Shoal and Crown checkpoints last for the current session.
 
 Crossing a gate sets a checkpoint for this run. After defeat, retry the area at full health with the shield state you had on entry. Reloading starts a new hunt.

@@ -11,7 +11,7 @@ import {boot} from './babylon.mjs';
 import {initTargets} from './targets.mjs';
 
 const $=q=>document.querySelector(q);
-let s=create(),active=false,vault=false,attack=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
+let s=create(),active=false,mend=false,cleave=false,vault=false,attack=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 motion.addEventListener('change',()=>{s.reducedMotion=motion.matches;});
 let canvas=$('#scene');
@@ -104,7 +104,7 @@ function beginScene(id){
   if(!id||motion.matches)return;
   scene={id,start:performance.now()};
   keys.clear();drag=null;
-  vault=attack=reflect=dodge=false;
+  mend=cleave=vault=attack=reflect=dodge=false;
   $('#cinema h2').textContent=scenes[id][0];
   $('#cinema p').textContent=scenes[id][1];
   $('#cinema').hidden=false;
@@ -122,7 +122,7 @@ function menu(title,description,button){
   finishScene();
   active=false;audio.pause();
   keys.clear();
-  vault=attack=reflect=dodge=false;drag=null;
+  mend=cleave=vault=attack=reflect=dodge=false;drag=null;
   $('aside').hidden=false;
   $('h1').textContent=title;
   $('#info').textContent=description;
@@ -181,6 +181,8 @@ addEventListener('keydown',e=>{
   keys.add(e.code);
   if(e.code==='KeyE')vault=true;
   if(e.code==='KeyJ')attack=true;
+  if(e.code==='KeyK')cleave=true;
+  if(e.code==='KeyQ')mend=true;
   if(e.code==='Space')reflect=true;
   if(e.code.startsWith('Shift'))dodge=true;
   if(e.code==='KeyF'){
@@ -227,7 +229,9 @@ function hud(){
     const action=distance(s,foe)<s.reach?'J · Strike':foe.state==='stun'?'Stunned · Close in':'F · Face';
     text='Thorn Oracle '+foe.hp+'/4 · '+action;
   }
-  if(s.chain>0 && !s.swing && target===s.chainTarget)text='J · Ember return +1 damage';
+  const focus=$('#focus');
+  focus.textContent=s.mending?'Mending':s.focusPoints===3?'◆◆◆  Q · Mend':'◆'.repeat(s.focusPoints)+'◇'.repeat(3-s.focusPoints)+'  Focus';
+  focus.classList.toggle('ready',s.focusPoints===3);
   if(ledge(s))text='E · Vault stone';
   $('#tip').textContent=tideCue(s)||keeperCue(s)||oracleCue(s)||text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
@@ -277,9 +281,9 @@ function frame(now){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,
         (held('ArrowDown')-held('ArrowUp'))*step*1.35);
       const before=s.earned,previous=s.stage,grove=s.grove;
-      update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack,vault});
+      update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack,vault,cleave,mend});
       audio.tick(s);
-      vault=attack=reflect=dodge=false;
+      mend=cleave=vault=attack=reflect=dodge=false;
       if(s.earned>before){
         profile.souls+=s.earned-before;
         save();gainUntil=performance.now()+2400;

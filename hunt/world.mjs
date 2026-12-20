@@ -1,3 +1,4 @@
+import {gainFocus,mend} from './arts.mjs';
 import {enterTide,rayTurn,tideTurn} from './tide.mjs';
 import {impact,advanceEffects,boom} from './impact.mjs';
 import {fracture,burning} from './fracture.mjs';
@@ -10,7 +11,7 @@ export const radius=12;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
-    stage:'seals',impacts:[],pull:0,t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
+    stage:'seals',focusPoints:0,artRank:0,mending:0,cleave:false,impacts:[],pull:0,t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
     checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,chain:0,reverse:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
@@ -101,6 +102,7 @@ function enemyTurn(s,w){
     w.state='recover';w.time=1.45;
     if(hit && s.guard){
       w.state='stun';w.time=2.4;
+      gainFocus(s);
       impact(s,w,'reflect');
       s.cooldown=0;s.echo={time:.38};
     }else if(hit)hurt(s);
@@ -117,10 +119,30 @@ function enemyTurn(s,w){
     else w.state='hunt';
   }
 }
+function hitEnemy(s,target){
+  target.hp=Math.max(0,target.hp-s.damage-Number(s.reverse));
+  if(target.hp && !s.reverse && !s.cleave){
+    s.chain=.71;
+    s.chainTarget=target;
+  }
+  target.state='stun';target.time=s.cleave?1.35:.78;
+  if(!target.hp){
+    s.earned+=4;
+    s.pack.splice(s.pack.indexOf(target),1);
+    if(!s.pack.length && s.tide){
+      s.stage='boss';s.checkpoint={tide:true,duel:true,ward:s.ward};
+    }else if(!s.pack.length && !s.seals.length)s.gate={x:0,z:0};
+  }
+}
 function strike(s,input){
   const target=closestWolf(s)||s.boss;
-  if(input.attack && !s.swing && !s.dash && !s.guard){
-    s.reverse=s.chain>0 && s.chainTarget===target;
+  const follow=s.chain>0 && s.pack.includes(s.chainTarget);
+  if(!follow)s.buffered=false;
+  else if(input.cleave)s.buffered=true;
+  if((input.attack || s.buffered) && !s.swing && !s.dash && !s.guard){
+    s.cleave=s.buffered;
+    s.buffered=false;
+    s.reverse=!s.cleave && follow && s.chainTarget===target;
     s.chain=0;
     s.chainTarget=null;
     s.swing=.55;
@@ -130,27 +152,27 @@ function strike(s,input){
   s.heading=s.aim;
   const before=s.swing;
   s.swing=Math.max(0,before-step);
-  if(before<=.33 || s.swing>.33 || distance(s,target)>s.reach)return;
+  if(before<=.33 || s.swing>.33)return;
+  if(s.cleave){
+    // Snapshot the targets because each kill removes an entry from the pack.
+    const victims=s.pack.filter(w=>distance(s,w)<=s.reach && (!s.grove||clear(s,w)));
+    for(const w of victims){
+      hitEnemy(s,w);
+      impact(s,w,'return');
+    }
+    if(victims.length)gainFocus(s);
+    return;
+  }
+  if(distance(s,target)>s.reach)return;
   if(s.grove && !clear(s,target))return;
   if((target.x-s.x)*Math.sin(s.aim)-(target.z-s.z)*Math.cos(s.aim)<-.05)return;
   if(s.pack.length){
-    target.hp=Math.max(0,target.hp-s.damage-Number(s.reverse));
-    if(target.hp && !s.reverse){
-      s.chain=.71;
-      s.chainTarget=target;
-    }
-    target.state='stun';target.time=.78;
-    if(!target.hp){
-      s.earned+=4;
-      s.pack.splice(s.pack.indexOf(target),1);
-      if(!s.pack.length && s.tide){
-        s.stage='boss';s.checkpoint={tide:true,duel:true,ward:s.ward};
-      }else if(!s.pack.length && !s.seals.length)s.gate={x:0,z:0};
-    }
+    hitEnemy(s,target);
   }else if(s.boss.open){
     s.boss.open=0;
     damageBoss(s);
   }else return;
+  gainFocus(s);
   impact(s,target,s.reverse?'return':'strike');
   s.echo={time:.38};
 }
@@ -178,8 +200,9 @@ export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
   s.t+=step;
   advanceEffects(s,step);
-  for(const k of ['chain','guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
+  for(const k of ['mending','chain','guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
   if(s.echo && (s.echo.time-=step)<=0)s.echo=null;
+  if(input.mend)mend(s);
   if(input.vault)beginVault(s);
   if(s.vault){
     advanceVault(s,step);
@@ -284,6 +307,7 @@ export function update(s,input){
       if(s.guard){
         const speed=14/Math.max(.001,distance(v,b));
         v.vx=(b.x-v.x)*speed;v.vz=(b.z-v.z)*speed;
+        gainFocus(s);
         impact(s,v,'reflect');
         v.returned=true;s.cooldown=0;s.echo={time:.38};
       }else{

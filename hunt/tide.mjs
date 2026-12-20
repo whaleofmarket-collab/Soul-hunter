@@ -1,3 +1,4 @@
+import {gainFocus} from './arts.mjs';
 import {rayPose} from './wings.mjs';
 import {impact} from './impact.mjs';
 
@@ -55,6 +56,7 @@ export function tideTurn(s,dt,hurt){
   w.radius+=w.speed*dt;
   if(w.radius>=Math.hypot(s.x,s.z)-.38){
     if(s.guard){
+      gainFocus(s);
       s.guard=0;
       b.open=2.85;
       b.timer=3.4;

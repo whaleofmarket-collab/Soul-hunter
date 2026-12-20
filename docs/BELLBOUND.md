@@ -423,3 +423,9 @@ Run node hunt/plate.test.mjs for mesh indices, harness movement and camera focus
 Five 4.2-second in-engine sequences introduce the Court, Grove, Keeper, Shoal and Crown. Each uses the current arena, a short caption and a synthesized bell. Combat stops during the camera move. Space, Enter or Skip ends it. Escape pauses. Checkpoint retries and reduced-motion mode bypass introductions.
 
 Run node hunt/scenes.test.mjs to verify all five camera endpoints and simulation isolation. Seeded Chromium checks exercised skip and Keeper retry on software WebGPU, WebGL2 and Lite. WebGPU also covered automatic completion, Shoal and Crown entrances and reduced-motion bypass.
+
+## Milestone 43 · Cleave and Soul Mend
+
+Land a J hit on a surviving regular enemy. Press K during the follow-up window to spin and stun visible enemies within blade reach for 1.35 seconds. K can be queued during recovery. J still gives bonus return damage against the original target. Successful strikes and reflections each grant one Focus, capped at three. Q consumes three Focus to restore one health when injured. The fourth Forge path adds a dash refresh for four souls, then raises healing to two for eight more. Old three-rank saves load with the fourth rank at zero. Focus resets on death.
+
+Run node hunt/arts.test.mjs for combo timing, multiple kills, cover, boss shields, charge, healing and migration. Seeded Chromium fights exercised J, K and Q across software WebGPU, WebGL2 and Lite. A Lite browser profile retained prior ranks and both new purchases after reload.

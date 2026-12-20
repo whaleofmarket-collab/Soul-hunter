@@ -1,3 +1,4 @@
+import {drawArts} from './arts.mjs';
 import {rayModel,crown} from './tide.mjs';
 import {sparks} from './impact.mjs';
 import {drawRift} from './fracture.mjs';
@@ -210,6 +211,7 @@ export function geometry(membrane=false){
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
     const anchor=warden(s,segment);
     sparks(s,segment);
+    drawArts(s,segment);
     return {data,count,base,anchor};
   };
 }

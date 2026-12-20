@@ -16,7 +16,7 @@ export function warden(s,segment){
   const z=shoulder[0]*.019+.21*dash-.13*recoil;
   const cut=s.swing?1-s.swing/.55:0;
   const direction=s.reverse?-1:1;
-  const twist=direction*.56*Math.sin(2*Math.PI*cut);
+  const twist=s.cleave && cut?2*Math.PI*cut:direction*.56*Math.sin(2*Math.PI*cut);
   const chest=(x,dy,d)=>[x*Math.cos(twist)+d*Math.sin(twist),y+dy,z+d*Math.cos(twist)-x*Math.sin(twist)];
   bone([0,h,0],chest(0,0,0),.15,.235,iron);
   bone([0,h-.19,0],[0,h+.04,0],.22,.16,ink);
@@ -30,6 +30,10 @@ export function warden(s,segment){
 
   // The return cut reverses the blade. Both pass through centre at hit time.
   function blade(t,d){
+    if(s.cleave && cut){
+      const a=2*Math.PI*t;
+      return [(.54+d)*Math.sin(a),y-.33,z+(.54+d)*Math.cos(a)];
+    }
     const sweep=Math.sin(Math.PI*t);
     const a=.46*(1-sweep)+direction*1.62*Math.sin(Math.PI*(.4-t))*sweep;
     const pitch=-.39*(1-sweep)+direction*(.4-t)*1.7*sweep+s.guard*2;

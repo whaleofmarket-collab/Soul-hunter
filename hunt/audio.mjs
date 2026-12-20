@@ -10,7 +10,7 @@ export function intensity(s){
 }
 
 const cues={
-  strike:[510,86,.18],return:[740,66,.28],reflect:[620,1240,.35],
+  mending:[330,990,.61],cleave:[465,55,.36],strike:[510,86,.18],return:[740,66,.28],reflect:[620,1240,.35],
   ward:[880,330,.52],hurt:[141,42,.35],warn:[125,58,.55],
   cast:[310,740,.94],rift:[184,46,1.1],bolt:[380,175,.35],
   pulse:[160,380,.76],swing:[255,72,.13],dash:[138,41,.19]
@@ -76,15 +76,15 @@ export function soundtrack(){
         bus=ctx.createGain();bus.gain.value=.45;
         bus.connect(compressor);
       }
-      previous={swing:s.swing,dash:s.dash};
+      previous={swing:s.swing,dash:s.dash,mending:s.mending};
       ctx.resume().catch(()=>{});
     }catch{enabled=false;pause();}
   }
   function tick(s){
     if(!enabled||!ctx||ctx.state!=='running')return;
     score(s);
-    for(const k of ['swing','dash']){
-      if(s[k]>previous[k])cue(s,s,k);
+    for(const k of ['swing','dash','mending']){
+      if(s[k]>previous[k])cue(s,s,k==='swing' && s.cleave?'cleave':k);
       previous[k]=s[k];
     }
     for(const w of s.pack){

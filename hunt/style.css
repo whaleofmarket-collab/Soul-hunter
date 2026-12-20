@@ -52,3 +52,5 @@ body:has(#cinema:not([hidden])) :is(header,footer,#map){display:none}
 #cinema h2{font:normal clamp(23px,5vh,58px) Georgia;letter-spacing:.11em;text-transform:uppercase;margin:0;color:#ffdf9f}
 #cinema p{margin:8px auto 0;max-width:620px;text-wrap:balance;color:#fff4db}
 #skip{position:absolute;right:2%;top:2%;padding:7px 12px}
+#focus{color:#c6d9db;font-size:12px;letter-spacing:.08em;text-shadow:0 1px 3px #000}
+#focus.ready{color:#ffdc87}
