@@ -1,0 +1,167 @@
+// Fixed-step encounter model. Coordinates are in a 960 × 540 arena.
+export const step = 1 / 60;
+const clamp = x => Math.max(38, Math.min(922, x));
+const sign = x => x >= 0 ? 1 : -1;
+export const lands = [
+  {name:'The Drowned Choir', art:'woods', boss:'warden', title:'The Bell Keeper', beast:'wolf', caster:'crow'},
+  {name:'The Salt Cathedral', art:'desert', boss:'dunereaper', title:'The Hollow Saint', beast:'hyena', caster:'vulture'}
+];
+
+export function start(level = 0, hp = 5) {
+  return {
+    level, hp, t:0, stage:'ritual', x:480, face:1, guard:0, cooldown:0, hurt:0,
+    bolts:[], pulses:[], hits:0, oath:null, nextBolt:1.6,
+    beast:{x:85, state:'hunt', time:2.6, dir:1}, caster:840,
+    boss:{x:800, hp:4+level, max:4+level, timer:2, action:0},
+    event:'', notice:0, flash:0, moving:false, marks:[0,0]
+  };
+}
+
+function tell(s, text) {
+  s.event = text;
+  s.notice = 1.15;
+}
+
+function damage(s) {
+  if (s.hurt > 0) return;
+  s.hp--;
+  s.hurt = 1.3;
+  tell(s,'Wounded');
+  if (s.hp <= 0) s.stage = 'lost';
+}
+
+function cast(s, x, speed) {
+  s.bolts.push({x, vx:sign(s.x-x)*speed, returned:false});
+}
+
+function hunt(s, dt) {
+  const b = s.beast;
+  b.time -= dt;
+  if (b.state === 'hunt') {
+    b.dir = sign(s.x-b.x);
+    if (Math.abs(s.x-b.x)>195) b.x += b.dir*dt*105;
+    if (b.time<=0) {
+      b.state='warn';
+      b.time=0.85;
+      b.target=clamp(b.x+b.dir*350);
+    }
+  } else if (b.state === 'warn' && b.time<=0) {
+    b.state='leap';
+    b.time=0.46;
+  } else if (b.state === 'leap') {
+    b.x=clamp(b.x+b.dir*760*dt);
+    if (Math.abs(b.x-s.x)<42) {
+      if (s.guard>0) {
+        b.state='stun';
+        b.time=3;
+        tell(s,'Beast stunned');
+      } else damage(s);
+    }
+    if (b.time<=0) { b.state='stun'; b.time=1.1; }
+  } else if (b.state==='stun' && b.time<=0) {
+    b.state='hunt';
+    b.time=1.8;
+  }
+}
+
+function bossTurn(s, dt) {
+  const b=s.boss;
+  const rage=b.hp<=b.max/2;
+  b.timer-=dt;
+  if (b.timer>0) return;
+  b.action++;
+  b.timer=rage ? 1.55 : 2.25;
+  if (rage && b.action%2===0) {
+    // The second land closes the safe lane from the other side.
+    s.pulses.push({x:s.x, time:1.1, radius:95});
+    if (s.level) s.pulses.push({x:clamp(s.x+sign(480-s.x)*185), time:1.1, radius:85});
+    tell(s,'Move off the red ground');
+  } else {
+    cast(s,b.x, rage ? 355 : 285);
+  }
+}
+
+function reflectHit(s, bolt) {
+  if (s.stage==='ritual') {
+    const i=bolt.target===220 ? 0 : 1;
+    s.marks[i]++;
+    s.hits++;
+    tell(s,'Soul bound');
+    if (s.hits===3) {
+      s.oath=s.marks[0]>s.marks[1] ? 'Mercy' : 'Wrath';
+      if (s.oath==='Mercy') s.hp=Math.min(5,s.hp+2);
+      s.stage='boss';
+      s.boss.x=s.x>480 ? 110 : 850;
+      s.bolts=[];
+      tell(s,s.oath==='Mercy' ? 'Mercy · restored health' : 'Wrath · double counter');
+    }
+  } else {
+    s.boss.hp=Math.max(0,s.boss.hp-(s.oath==='Wrath' ? 2 : 1));
+    s.flash=0.28;
+    if (!s.boss.hp) {
+      s.stage=s.level===lands.length-1 ? 'won' : 'crossing';
+      s.bolts=[];
+      s.pulses=[];
+    }
+  }
+}
+
+// Salt gusts alternate direction. Holding the guard anchors the hunter.
+export function wind(s) {
+  return s.level && !s.guard ? Math.sin(s.t*1.35)*54 : 0;
+}
+
+export function tick(s, move, parry) {
+  if (!['ritual','boss'].includes(s.stage)) return;
+  const dt=step;
+  s.t+=dt;
+  for (const k of ['guard','cooldown','hurt','notice','flash']) s[k]=Math.max(0,s[k]-dt);
+  if (parry && !s.cooldown) {
+    s.guard=0.34;
+    s.cooldown=0.86;
+  }
+  s.moving=!!move;
+  if (move) s.face=sign(move);
+  else if (s.stage==='boss') s.face=sign(s.boss.x-s.x);
+  s.x=clamp(s.x+(move*260+wind(s))*dt);
+  if (s.stage==='ritual') {
+    hunt(s,dt);
+    if (s.stage==='lost') return;
+    s.nextBolt-=dt;
+    if (s.nextBolt<=0) {
+      cast(s,s.caster,270+35*s.level);
+      s.caster=s.caster===840 ? 120 : 840;
+      s.nextBolt=2.65-0.25*s.level;
+    }
+  } else bossTurn(s,dt);
+  for (const p of s.pulses) {
+    p.time-=dt;
+    if (p.time<=0 && Math.abs(p.x-s.x)<p.radius) damage(s);
+  }
+  s.pulses=s.pulses.filter(p=>p.time>0);
+  if (s.stage==='lost') return;
+  for (let i=s.bolts.length-1;i>=0;i--) {
+    const bolt=s.bolts[i];
+    bolt.x+=bolt.vx*dt;
+    if (bolt.returned) {
+      if ((bolt.x-bolt.target)*bolt.vx>=0) {
+        s.bolts.splice(i,1);
+        const stage=s.stage;
+        reflectHit(s,bolt);
+        if (s.stage!==stage) return;
+      }
+    } else if (Math.abs(bolt.x-s.x)<(s.guard ? 60 : 21)) {
+      if (s.guard) {
+        bolt.returned=true;
+        bolt.target=s.stage==='boss' ? s.boss.x : (s.x<480 ? 220 : 740);
+        bolt.vx=sign(bolt.target-bolt.x)*660;
+        s.cooldown=0;
+        tell(s,'Reversal');
+      } else {
+        s.bolts.splice(i,1);
+        damage(s);
+        if (s.stage==='lost') return;
+      }
+    } else if (bolt.x<0 || bolt.x>960) s.bolts.splice(i,1);
+  }
+}
