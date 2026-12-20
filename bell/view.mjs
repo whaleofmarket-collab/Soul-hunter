@@ -1,3 +1,9 @@
+import {loadCombat} from './combat.mjs';
+let combat=null;
+loadCombat().then(backend=>{
+  combat=backend;
+  document.documentElement.dataset.combat=backend?'rust':'js';
+});
 import {start, tick, step, lands, wind, sheltered} from './sim.mjs';
 const $=q=>document.querySelector(q);
 const c=$('canvas').getContext('2d');
@@ -227,7 +233,7 @@ function loop(now){
   while(running && clock>=step){
     const dir=+(held.has('right')||held.has('KeyD')||held.has('ArrowRight'))-
       +(held.has('left')||held.has('KeyA')||held.has('ArrowLeft'));
-    tick(s,dir,parry);parry=false;clock-=step;
+    tick(s,dir,parry,combat);parry=false;clock-=step;
     if(s.stage==='lost')menu('The bells fall silent','Try reflecting just before contact.','Retry act');
     if(s.stage==='won')menu('The choir is free','The last bell cracks. The voices find their way home.','Hunt again');
     if(s.stage==='crossing')menu('Beyond the flood','Recover one heart. Guard to anchor against the salt wind. When the Saint rises, take shelter in the green light. Guard cannot stop Judgment.','Cross the dunes');

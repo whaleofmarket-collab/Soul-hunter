@@ -164,7 +164,7 @@ export function wind(s) {
   return s.level && !s.guard ? Math.sin(s.t*1.35)*54 : 0;
 }
 
-export function tick(s, move, parry) {
+export function tick(s, move, parry, combat=null) {
   if (!['ritual','boss'].includes(s.stage)) return;
   const dt=step;
   s.t+=dt;
@@ -179,7 +179,11 @@ export function tick(s, move, parry) {
   else if (s.stage==='boss') s.face=sign(s.boss.x-s.x);
   s.x=clamp(s.x+(move*260+wind(s))*dt);
   if (s.stage==='ritual') {
-    hunt(s,dt);
+    if (combat) {
+      const event=combat.hunt(s);
+      if (event==='damage') damage(s);
+      if (event==='stun') tell(s,'Beast stunned');
+    } else hunt(s,dt);
     if (s.stage==='lost') return;
     s.nextBolt-=dt;
     if (s.nextBolt<=0) {
@@ -196,26 +200,36 @@ export function tick(s, move, parry) {
   if (s.stage==='lost') return;
   for (let i=s.bolts.length-1;i>=0;i--) {
     const bolt=s.bolts[i];
-    bolt.x+=bolt.vx*dt;
-    if (bolt.returned) {
-      if ((bolt.x-bolt.target)*bolt.vx>=0) {
-        s.bolts.splice(i,1);
-        const stage=s.stage;
-        reflectHit(s,bolt);
-        if (s.stage!==stage || s.beam) return;
-      }
-    } else if (Math.abs(bolt.x-s.x)<(s.guard ? 60 : 21)) {
-      if (s.guard) {
-        bolt.returned=true;
-        bolt.target=s.stage==='boss' ? s.boss.x : (s.x<480 ? 220 : 740);
-        bolt.vx=sign(bolt.target-bolt.x)*660;
-        s.cooldown=0;
-        tell(s,'Reversal');
-      } else {
-        s.bolts.splice(i,1);
-        damage(s);
-        if (s.stage==='lost') return;
-      }
-    } else if (bolt.x<0 || bolt.x>960) s.bolts.splice(i,1);
+    const target=bolt.returned ? bolt.target :
+      (s.stage==='boss' ? s.boss.x : (s.x<480 ? 220 : 740));
+    const event=combat ? combat.bolt(s,bolt,target) : advanceBolt(s,bolt,target);
+    if (event==='none') continue;
+    if (event==='reflect') {
+      bolt.returned=true;
+      bolt.target=target;
+      s.cooldown=0;
+      tell(s,'Reversal');
+      continue;
+    }
+    s.bolts.splice(i,1);
+    if (event==='arrive') {
+      const stage=s.stage;
+      reflectHit(s,bolt);
+      if (s.stage!==stage || s.beam) return;
+    } else if (event==='damage') {
+      damage(s);
+      if (s.stage==='lost') return;
+    }
   }
+}
+
+function advanceBolt(s,bolt,target) {
+  bolt.x+=bolt.vx*step;
+  if (bolt.returned) return (bolt.x-target)*bolt.vx>=0 ? 'arrive' : 'none';
+  if (Math.abs(bolt.x-s.x)<(s.guard ? 60 : 21)) {
+    if (!s.guard) return 'damage';
+    bolt.vx=sign(target-bolt.x)*660;
+    return 'reflect';
+  }
+  return bolt.x<0 || bolt.x>960 ? 'expire' : 'none';
 }

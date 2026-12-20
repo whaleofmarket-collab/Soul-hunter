@@ -34,3 +34,27 @@ salt fragments are procedural.
 Run node bell/test.mjs for both oaths, both cast directions, the shelter
 boundaries, taking damage through guard and consuming the pillars. Next test
 the timing with human players before tuning the wind or countdown.
+
+## Milestone 5 — Rust combat
+
+Bellbound loads the shared WebAssembly module by default. It starts with
+JavaScript while loading and keeps that backend on failure. Append
+`?combat=js` to bell.html to force the reference path. Inspect
+`document.documentElement.dataset.combat` after loading for rust or js.
+
+Rust advances the wolf and hyena state machine and resolves their contact,
+stun and recovery. It also integrates each projectile and checks hits,
+reflections, arrival and expiry. The browser owns the state between steps
+and resolves events in reverse projectile order, so a lethal hit or boss
+transition can still stop later events. Boss scheduling, hazards, health,
+oaths, player movement and rendering remain JavaScript.
+
+Use the build instructions in engine/README.md. Run node bell/test.mjs
+from the repository root to compare resulting state for every step in the
+route tests and 10,000 seeded combat cases. Run node engine/check.mjs to
+check the classic selector against the same binary. Rebuild the module
+whenever the Rust source changes. The ABI assumes a fixed 60 Hz simulation.
+
+Next measure full-frame cost and JS/Wasm call overhead on matched replays
+before deciding whether to batch projectile updates. No FPS improvement
+has been established for this port.

@@ -1,4 +1,5 @@
 //! Side-view combat simulation shared by native and browser builds.
+pub mod combat;
 
 /// Input order breaks ties. The boss goes last. A facing of zero is unrestricted.
 pub fn nearest(points: &[[f64; 2]], x: f64, y: f64, reach: f64, facing: f64) -> Option<usize> {
