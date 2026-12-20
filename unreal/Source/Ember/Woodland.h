@@ -21,7 +21,9 @@ namespace Woodland
                 if (std::abs(Y)<5.5 || std::abs(Y-Relief::Stream(X))<2.8) continue;
                 if (Unit() < .34 + .21*std::sin(X*.18+Y*.23)) continue;
                 const double H = 4.5 + 6*Unit();
-                Add(X,Y,Relief::Height(X,Y),H,Unit()<.23);
+                const bool Red=Unit()<.23;
+                if (X>7 && X<35 && std::abs(Y+11)<2.5) continue;
+                Add(X,Y,Relief::Height(X,Y),H,Red);
             }
     }
 }

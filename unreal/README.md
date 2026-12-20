@@ -52,15 +52,15 @@ From this directory compile Tests/Duel.cpp with a C++17 compiler and run the exe
 
 The encounter now starts with a six-blade Sentinel and a faster four-blade Skirmisher patrolling the central ruins. Approach along the path. Their patrol and pursuit stay inside the central corridor. They return to patrol after two seconds without sight during pursuit. The Skirmisher circles to the side while the Sentinel prepares a strike.
 
-Only one enemy winds up at once. The HUD names the attacker and signals the last 13 ticks for Q. After a successful close dodge the next attack waits an extra quarter second. Use the HUD timing instead of repeating a fixed rhythm. A parry faces the threatening enemy and a heavy counter favors a staggered enemy within reach. Other strikes favor the nearest visible enemy. Defeat both to win. R resets the pair after a win or loss.
+Only one enemy winds up at once. The HUD names the attacker and signals the last 13 ticks for Q. After a successful close dodge the next attack waits an extra quarter second. Use the HUD timing instead of repeating a fixed rhythm. A parry faces the threatening enemy and a heavy counter favors a staggered enemy within reach. Other strikes favor the nearest visible enemy. Defeat both to meet Mara. R resets the pair after a patrol defeat.
 
 Compile Tests/Patrol.cpp with C++17 to check the patrol independently. In Play, verify both blade counts, HUD updates, pillar occlusion, dodge timing and restart. The enemies are single-player procedural components with corridor steering. They do not use a navigation mesh.
 
 ## Milestone 24 · The Cinder Crown
 
-After defeating both patrol enemies, walk uphill along the central arches toward the floating crown. Passing the last arch on the main path triggers a two-second entrance and restores health and stamina. The stationary boss rises from the ridge. Its spinning blades can be parried with Q. Counter with K during the stagger.
+After defeating both patrol enemies, complete The Last Ferry (milestone 26) and walk uphill toward the floating crown. Passing the last arch on the main path triggers a two-second entrance and restores health and stamina. The stationary boss rises from the ridge. Its spinning blades can be parried with Q. Counter with K during the stagger.
 
-Leave the copper circle before the stone spikes erupt. The attack checks your horizontal position, so jumping in place or parrying will not protect you. At 18 of 36 health the crown fractures and starts casting two faster eruptions. The second circle marks your new position. Keep moving until both have burst.
+Leave the copper circle before the stone spikes erupt. The attack checks your horizontal position, so jumping in place or parrying will not protect you. At half health the crown fractures and starts casting two faster eruptions. The second circle marks your new position. Keep moving until both have burst.
 
 Press R after a boss defeat to retry at the ridge. After victory R resets the whole encounter. The checkpoint lasts for the current Play session.
 
@@ -81,3 +81,16 @@ Press Tab while grounded outside the boss entrance to suspend combat and open th
 Cleave and mantle healing refresh at the boss entrance and on retry. The local EmberHunter01 slot stores the balance and three ranks after rewards and purchases. The encounter itself restarts when reopening the game. If a write fails, open the forge and press R to retry. An invalid existing profile is left untouched and new changes stay in memory for that session.
 
 Run Tests/Souls.cpp with C++17 for progression rules. Run Ember.Progression.SaveRoundTrip in the Unreal automation panel for in-memory engine serialization. Also test earning, purchasing, stopping Play and reopening Play on a disposable profile to verify actual disk persistence.
+
+## Milestone 26 · The Last Ferry
+
+After clearing the patrol, follow the distance and direction prompt to Mara, the lantern bearer. Stand near her and press T. Press T again to leave undecided or choose a vow with the number row.
+
+| Choice | Route | Effect on the Crown |
+| --- | --- | --- |
+| 1 · Release | Visit the paired pillars in the dry riverbed | Both eruption radii shrink by 28% |
+| 2 · Bind | Visit the stacked cairns in the ash wood | Health falls from 36 to 30 and phase two starts at 15 |
+
+Walk to each copper marker and press T on the ground to complete the two sites in order. Follow the guide to the ridge. Each route has a different ending. The routes share one valley. Your vow survives a boss retry. A full replay or closing Play starts a fresh quest. Souls and purchased ranks still use the separate save slot.
+
+Run Tests/Pilgrimage.cpp and Tests/Crown.cpp as C++17 executables. In Play, verify both dialogues and route markers, the T interaction, HUD legibility, the boss effects and both endings.

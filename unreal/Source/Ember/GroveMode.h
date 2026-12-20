@@ -4,7 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "HunterPose.h"
 #include "Patrol.h"
-#include "CinderCrown.h"
+#include "Pilgrimage.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/SaveGame.h"
 #include "GroveMode.generated.h"
@@ -33,13 +33,18 @@ public:
     float GainTime=0;
     EmberDuel::State Duel;
     EmberDuel::Crown Boss;
+    EmberDuel::Pilgrimage Quest;
     virtual void BeginPlay() override;
 private:
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> Parts;
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> Sentinel;
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMeshComponent>> Relics;
     HunterPose::Motion Motion;
+    bool HandleQuest(APlayerController* PC);
+    void DrawRelics();
     double Accumulator=0;
     EmberDuel::Patrol Paths[2]={{-1300,-70},{-930,135}};
     FVector EnemyLocation(int32 Index) const;
@@ -60,6 +65,7 @@ class EMBER_API AGroveHUD : public AHUD
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
+    bool DrawQuest(const AGroveWalker& Player);
     bool DrawSouls(const AGroveWalker& Player);
 };
 

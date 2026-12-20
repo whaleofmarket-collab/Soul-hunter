@@ -15,7 +15,8 @@ void AGroveWalker::ResetDuel()
     const bool RetryBoss=Boss.Active && Duel.Life==0;
     Boss=Crown{};
     Duel=State{};
-    if (RetryBoss) Boss.Begin(Duel);
+    if (RetryBoss) Quest.StartBoss(Boss,Duel);
+    else Quest=Pilgrimage{};
     Duel.Equip(Profile);
     Accumulator=0;
     Paths[0]={-1300,-70};
@@ -32,13 +33,12 @@ void AGroveWalker::ResetDuel()
 
 void AGroveWalker::UpdateDuel(float Dt,APlayerController* PC,FVector Direction)
 {
-    if (Duel.Ended() && PC->WasInputKeyJustPressed(EKeys::R)) ResetDuel();
+    if (Duel.Ended() && (!Duel.Life || Boss.Active) && PC->WasInputKeyJustPressed(EKeys::R)) ResetDuel();
     auto* Movement=GetCharacterMovement();
     const FVector P=GetActorLocation();
     const bool Grounded=Movement->IsMovingOnGround();
-    if (Grounded && Boss.CanEnter(Duel,P.X,P.Y))
+    if (Grounded && Quest.Enter(Boss,Duel,P.X,P.Y))
     {
-        Boss.Begin(Duel);
         Duel.Equip(Profile);
     }
     if (Boss.Intro)
@@ -174,14 +174,16 @@ void AGroveHUD::DrawHUD()
     Super::DrawHUD();
     const auto* Player=Cast<AGroveWalker>(GetOwningPawn());
     if (!Player || !Canvas) return;
-    if (DrawSouls(*Player)) return;
+    if (DrawSouls(*Player) || DrawQuest(*Player)) return;
     const State& S=Player->Duel;
     const auto& Boss=Player->Boss;
     if (Boss.Active)
     {
         const auto& F=S.Foes[0];
         const auto Cue=!S.Life ? TEXT("Fallen  |  R to retry the Crown") :
-            !F.Enemy ? TEXT("The Cinder Crown has fallen  |  R to replay") :
+            !F.Enemy ? (Player->Quest.Choice==Vow::Release ?
+                TEXT("The choir crosses the river. Mara sings with them.   R to replay") :
+                TEXT("The Crown breaks. The choir still sings inside your blade.   R to replay")) :
             Boss.Intro ? TEXT("THE CINDER CROWN") :
             Boss.Shift ? TEXT("Crown fractured  |  Two eruptions per cast") :
             Boss.Warning ? TEXT("Leave the marked ground!") :
@@ -189,7 +191,7 @@ void AGroveHUD::DrawHUD()
             F.Mode==Phase::Windup ? (F.Delay<=13 ? TEXT("PARRY NOW") : TEXT("Blades rising")) :
             F.Mode==Phase::Stagger ? TEXT("Exposed  |  K heavy counter") : TEXT("Close in and strike");
         DrawText(FString::Printf(TEXT("Health %d/%d   Stamina %d   Cinder Crown %d/%d   Phase %d"),
-            S.Life,S.MaxLife,S.Energy,F.Enemy,Crown::MaxHealth,Boss.Enraged?2:1),FLinearColor::White,30,30,nullptr,1.3f);
+            S.Life,S.MaxLife,S.Energy,F.Enemy,Boss.Capacity,Boss.Enraged?2:1),FLinearColor::White,30,30,nullptr,1.3f);
         DrawText(Cue,Boss.Warning?FLinearColor::Red:FLinearColor::Yellow,30,60,nullptr,1.35f);
         return;
     }
@@ -218,7 +220,7 @@ void AGroveHUD::DrawHUD()
 void AGroveWalker::DrawCrown()
 {
     const bool Alive=Boss.Active && Duel.Foes[0].Enemy>0;
-    const bool Beacon=!Boss.Active && Duel.Life && Duel.Ended();
+    const bool Beacon=!Boss.Active && Quest.Ready() && Duel.Life && Duel.Ended();
     const double Rise=360.*Boss.Intro/Crown::Entrance;
     const FVector Center(Crown::X,0,100*Relief::Height(Crown::X*.01,0)+145-Rise);
     for (int32 I=0;I<12;++I)

@@ -1,11 +1,11 @@
-#include "../Source/Ember/CinderCrown.h"
+#include "../Source/Ember/Pilgrimage.h"
 #include "../Source/Ember/Relief.h"
 #include "../Source/Ember/Patrol.h"
 #include <cassert>
 #include <iostream>
 
 using namespace EmberDuel;
-int main()
+void Run(Vow Choice)
 {
     State S;
     Crown C;
@@ -26,7 +26,14 @@ int main()
         for(int J=0;J<2;++J) Paths[J].Advance(J,S,X,0,true);
     }
     assert(!C.CanEnter(S,3999,0) && !C.CanEnter(S,4100,500) && C.CanEnter(S,4100,0));
-    C.Begin(S);
+    Pilgrimage Quest;
+    assert(Quest.Interact(S,350,105));
+    Quest.Answer(Choice);
+    for (int I=0;I<2;++I){
+        const Site G=Quest.Goal();
+        assert(Quest.Interact(S,G.X,G.Y));
+    }
+    assert(Quest.Enter(C,S,4100,0));
     auto Tick=[&](double X){
         const double Z=57+100*(Relief::Height(Crown::X*.01,0)-Relief::Height(X*.01,0));
         C.TickFight(S,{{std::hypot(Crown::X-X,Z),true,true},{9999,false,false}},X,0);
@@ -39,7 +46,7 @@ int main()
     assert(S.Life==5 && C.Eruption);
     for(int I=0;I<1500 && S.Life;++I) Tick(4400);
     assert(!S.Life);
-    C.Begin(S);
+    Quest.StartBoss(C,S);
     assert(S.Life==5 && !C.Warning && !C.Enraged);
     bool Shift=false,Double=false,Evaded=false;
     double X=4100;
@@ -64,4 +71,10 @@ int main()
     assert(Evaded && Shift && Double && S.Ended() && S.Life==5);
     assert(!C.Warning && !C.Echo && !C.Eruption);
     std::cout<<"Boss entry, marked ground, defeat, retry, phase shift, double eruption and victory passed\n";
+}
+
+int main()
+{
+    Run(Vow::Release);
+    Run(Vow::Bind);
 }

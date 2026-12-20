@@ -333,3 +333,7 @@ Added a stationary two-phase Unreal boss at the top of the central route, with a
 ## Milestone 25 · Unreal Soul Forge
 
 Added kill rewards, three two-rank equipment paths, Soul Cleave, a wounded parry heal, improved dodge protection and versioned local progression. Tab suspends the encounter for purchases. The profile persists ranks and souls separately from the transient ridge checkpoint. Seven standalone C++ tests and seven browser suites passed. Unreal compilation, HUD input, Ember.Progression.SaveRoundTrip and disk persistence remain unverified. See unreal/README.md for the test procedure. Browser gameplay is unchanged.
+
+## Milestone 26 · The Last Ferry
+
+The Unreal route now requires Mara's quest between the patrol and the ridge. Release leads to two river shrines and smaller eruptions. Bind leads to two woodland cairns and lower Crown health. The vow is run-local and survives a boss retry. Six trees were cleared for the woodland route. Eight standalone C++ test programs passed including both simulated branches. UE compilation, actual movement through the terrain, HUD and dialogue still require Play verification. Browser gameplay is unchanged.

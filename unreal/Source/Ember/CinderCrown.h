@@ -9,10 +9,12 @@ namespace EmberDuel
     {
         static constexpr double X=4900;
         static constexpr int MaxHealth=36, Entrance=120;
+        int Capacity=MaxHealth;
+        double RadiusScale=1.;
         bool Active=false, Enraged=false;
         int Intro=0, Cooldown=0, Warning=0, Eruption=0, Echo=0, Shift=0;
         double MarkX=0, MarkY=0;
-        double Radius() const { return Enraged?230.:185.; }
+        double Radius() const { return RadiusScale*(Enraged?230.:185.); }
         bool CanEnter(const State& S,double PX,double PY) const
         {
             return !Active && S.Life && S.Ended() && PX>=4000 && std::abs(PY)<=450;
@@ -44,7 +46,7 @@ namespace EmberDuel
             if (Warning || Echo || Shift || (Cooldown<=1 && Seen[0].Visible)) S.Spacing=std::max(S.Spacing,2);
             S.Step(Seen);
             if (S.Ended()) { Warning=Eruption=Echo=0; return; }
-            if (!Enraged && Boss.Enemy<=MaxHealth/2)
+            if (!Enraged && Boss.Enemy<=Capacity/2)
             {
                 Enraged=true;
                 Shift=60;

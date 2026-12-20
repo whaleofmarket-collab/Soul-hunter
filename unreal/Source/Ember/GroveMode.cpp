@@ -57,6 +57,15 @@ AGroveWalker::AGroveWalker()
         Piece->SetStaticMesh(CubeMesh.Object);
         Sentinel.Add(Piece);
     }
+    for (int32 I=0;I<10;++I)
+    {
+        auto* Piece=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("VowPiece%d"),I));
+        Piece->SetupAttachment(GetRootComponent());
+        Piece->SetAbsolute(true,true,true);
+        Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Piece->SetStaticMesh(I<4?Body.Object:CubeMesh.Object);
+        Relics.Add(Piece);
+    }
     ApplyPose();
 }
 
@@ -71,6 +80,9 @@ void AGroveWalker::BeginPlay()
     };
     for (int32 I=0; I<Sentinel.Num(); ++I)
         if (auto* Mat=Palette[I==0 || (I>7 && I<12)?1:2]) Sentinel[I]->SetMaterial(0,Mat);
+    for (int32 I=0;I<Relics.Num();++I)
+        if (auto* Mat=Palette[I<2?0:I==2?1:2]) Relics[I]->SetMaterial(0,Mat);
+    DrawRelics();
     DrawSentinel(0);
     DrawSentinel(1);
     DrawCrown();
@@ -98,6 +110,7 @@ void AGroveWalker::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->IsLocalController()) return;
+    if (!Forge && HandleQuest(PC)) return;
     if (!Boss.Intro && (Forge || GetCharacterMovement()->IsMovingOnGround()) && PC->WasInputKeyJustPressed(EKeys::Tab))
     {
         Forge=!Forge;
@@ -117,6 +130,7 @@ void AGroveWalker::Tick(float DeltaSeconds)
     const FVector Direction=Basis.GetUnitAxis(EAxis::X)*(PC->IsInputKeyDown(EKeys::W)-PC->IsInputKeyDown(EKeys::S))
         + Basis.GetUnitAxis(EAxis::Y)*(PC->IsInputKeyDown(EKeys::D)-PC->IsInputKeyDown(EKeys::A));
     UpdateDuel(DeltaSeconds,PC,Direction);
+    DrawRelics();
     ApplyPose();
     if (!Boss.Intro && Duel.Life && !Duel.Left && PC->WasInputKeyJustPressed(EKeys::SpaceBar)) Jump();
     if (PC->WasInputKeyJustReleased(EKeys::SpaceBar)) StopJumping();
@@ -206,6 +220,37 @@ void AGroveMode::InitGame(const FString& MapName, const FString& Options, FStrin
         for (int Tier=0; Tier<3; ++Tier)
             Place(Red ? Russet : Pine,H*(.27+.16*Tier),H*(.43-.08*Tier),H*.41);
     });
+    // Keep the center of each site open for interaction.
+    auto* Stones = Batch(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"),TEXT("/Game/Generated/M_Slate.M_Slate"),false);
+    auto* Bands = Batch(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"),TEXT("/Game/Generated/M_Copper.M_Copper"),false);
+    for (auto Route : {EmberDuel::Vow::Release, EmberDuel::Vow::Bind})
+    {
+        EmberDuel::Pilgrimage Trail;
+        Trail.Choice=Route;
+        for (Trail.Seals=0; Trail.Seals<2; ++Trail.Seals)
+        {
+            const auto Site=Trail.Goal();
+            const bool River=Route==EmberDuel::Vow::Release;
+            const int Count=River?2:5;
+            for (int I=0;I<Count;++I)
+            {
+                const double A=PI*.5+I*2*PI/Count;
+                const double X=Site.X+170*std::cos(A), Y=Site.Y+170*std::sin(A);
+                const double Z=100*Relief::Height(X*.01,Y*.01);
+                const int Layers=River?1:3+I%3;
+                for (int J=0;J<Layers;++J)
+                {
+                    const double W=River?.42:.87-.12*J;
+                    const double H=River?2.45:.24;
+                    const FVector P(X,Y,Z+H*100*(J+.5)-6);
+                    Stones->AddInstance(FTransform(FQuat::Identity,P,FVector(W,W,H)));
+                }
+                const double Width=River?.5:.95-.12*(Layers-1);
+                const FVector Cap(X,Y,Z+(River?225.:Layers*24.-5.));
+                Bands->AddInstance(FTransform(FQuat::Identity,Cap,FVector(Width,Width,.09)));
+            }
+        }
+    }
     auto* Mist = NewObject<UExponentialHeightFogComponent>(Land);
     Mist->SetupAttachment(Ground);
     Mist->RegisterComponent();
