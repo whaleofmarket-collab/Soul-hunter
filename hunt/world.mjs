@@ -1,3 +1,4 @@
+import {impact,advanceEffects,boom} from './impact.mjs';
 import {fracture,burning} from './fracture.mjs';
 import {castTime,marked} from './oracle.mjs';
 import {closest} from './targets.mjs';
@@ -8,7 +9,7 @@ export const radius=12;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
-    stage:'seals',t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
+    stage:'seals',impacts:[],pull:0,t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
     checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,chain:0,reverse:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
@@ -17,11 +18,11 @@ export function create(){
   };
 }
 export function camera(s){
-  const pitch=s.pitch, yaw=s.yaw;
+  const pitch=s.pitch, yaw=s.yaw,arm=boom(s);
   const f=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
   const r=[Math.cos(yaw),0,Math.sin(yaw)];
   const u=[Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];
-  return {f,r,u,eye:[s.x+r[0]*.85-f[0]*4.4,1.64+s.lift*.46-f[1]*4.4,s.z+r[2]*.85-f[2]*4.4]};
+  return {f,r,u,eye:[s.x+r[0]*.85-f[0]*arm,1.64+s.lift*.46-f[1]*arm,s.z+r[2]*.85-f[2]*arm]};
 }
 export function look(s,dx,dy){
   s.yaw+=dx;
@@ -29,6 +30,7 @@ export function look(s,dx,dy){
 }
 function hurt(s){
   if(s.hurt || s.dash || s.lift>.7)return;
+  impact(s,s,s.ward?'ward':'hurt');
   if(s.ward)s.ward=false;
   else s.hp--;
   s.hurt=1.3;
@@ -90,6 +92,7 @@ function enemyTurn(s,w){
     w.state='recover';w.time=1.45;
     if(hit && s.guard){
       w.state='stun';w.time=2.4;
+      impact(s,w,'reflect');
       s.cooldown=0;s.echo={time:.38};
     }else if(hit)hurt(s);
   }else if(w.state==='leap'){
@@ -137,6 +140,7 @@ function strike(s,input){
     s.boss.open=0;
     damageKeeper(s);
   }else return;
+  impact(s,target,s.reverse?'return':'strike');
   s.echo={time:.38};
 }
 function damageKeeper(s){
@@ -158,6 +162,7 @@ function victory(s){
 export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
   s.t+=step;
+  advanceEffects(s,step);
   for(const k of ['chain','guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
   if(s.echo && (s.echo.time-=step)<=0)s.echo=null;
   if(input.vault)beginVault(s);
@@ -249,6 +254,7 @@ export function update(s,input){
     if(v.returned){
       if(distance(b,v)<.7){
         s.bolts.splice(i,1);
+        impact(s,b,'reflect');
         s.flash=.28;
         b.open=1.65;
         damageKeeper(s);
@@ -258,6 +264,7 @@ export function update(s,input){
       if(s.guard){
         const speed=14/Math.max(.001,distance(v,b));
         v.vx=(b.x-v.x)*speed;v.vz=(b.z-v.z)*speed;
+        impact(s,v,'reflect');
         v.returned=true;s.cooldown=0;s.echo={time:.38};
       }else{
         hurt(s);s.bolts.splice(i,1);

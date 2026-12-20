@@ -10,7 +10,10 @@ export function warden(s,segment){
   const sin=Math.sin(s.heading),cos=Math.cos(s.heading);
   const world=([x,y,z])=>[s.x+x*cos+z*sin,s.lift+y,s.z+x*sin-z*cos];
   const bone=(a,b,r,t,c)=>segment(world(a),world(b),r,t,c);
-  const h=hip*.019,y=shoulder[1]*.019,z=shoulder[0]*.019;
+  const dash=Math.sin(Math.PI*s.dash/.16);
+  const recoil=Math.sin(Math.PI*Math.max(0,s.hurt-1)/.3);
+  const h=hip*.019,y=shoulder[1]*.019-.14*dash-.05*recoil;
+  const z=shoulder[0]*.019+.21*dash-.13*recoil;
   const cut=s.swing?1-s.swing/.55:0;
   const direction=s.reverse?-1:1;
   const twist=direction*.56*Math.sin(2*Math.PI*cut);

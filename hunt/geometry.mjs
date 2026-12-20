@@ -1,3 +1,4 @@
+import {sparks} from './impact.mjs';
 import {drawRift} from './fracture.mjs';
 import {oracleModel} from './oracle.mjs';
 import {warden} from './warden.mjs';
@@ -170,6 +171,7 @@ export function geometry(){
     for(const v of s.bolts)orb(v.x,1.17,v.z,.27,v.returned?cyan:red);
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
     warden(s,segment);
+    sparks(s,segment);
     return {data,count,base:grove?forest.length/12:staticCount};
   };
 }

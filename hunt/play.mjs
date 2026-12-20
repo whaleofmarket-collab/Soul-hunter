@@ -9,6 +9,8 @@ import {initTargets} from './targets.mjs';
 
 const $=q=>document.querySelector(q);
 let s=create(),active=false,vault=false,attack=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+motion.addEventListener('change',()=>{s.reducedMotion=motion.matches;});
 let canvas=$('#scene');
 const keys=new Set(),map=$('#map').getContext('2d');
 const held=key=>Number(keys.has(key));
@@ -71,6 +73,7 @@ function play(){
   if(!draw){location.reload();return;}
   if(s.stage==='lost')s=retry(s);
   else if(s.stage==='won')s=create();
+  s.reducedMotion=motion.matches;
   equip(s,profile);
   document.body.classList.remove("cover");
   active=true;clock=0;last=performance.now();

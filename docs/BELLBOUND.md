@@ -387,3 +387,9 @@ Run node hunt/fracture.test.mjs for timing, recurrence, cleanup and rewards. The
 Babylon renders a procedural twilight sky with distinct Court and Grove palettes, a fixed 1024-pixel directional shadow map, cooler stone and warmer loam, and a local light at the Keeper or violet shrine. The Keeper light intensifies during fractures. Both Babylon and Lite draw layered mountain ridges, Grove undergrowth and drifting motes tied to simulation time. Lite retains its shader sky and simpler lighting.
 
 Run node hunt/backend.test.mjs to check geometry limits, deterministic paused frames and static scenery. Check the violet hex and the final crossed fractures in each backend after lighting edits. Hardware frame times remain unmeasured.
+
+## Milestone 37 · Camera and hit feedback
+
+Movement eases the shoulder camera back. Hits briefly change camera distance while preserving aim. The Warden leans during dashes and recoils on damage. Successful strikes, Ember Return, reflections, ward absorption and damage emit distinct sparks at the contact point. The browser reduced-motion preference fixes camera distance and limits particle count and travel. Up to three events persist for 0.36 seconds of simulation time.
+
+Run node hunt/impact.test.mjs for camera and combat feedback checks. A seeded close-range wolf strike showed two remaining health and emitted a strike event in Chromium software WebGPU, Babylon WebGL2 and Lite. Existing hunt, bell and engine tests passed.
