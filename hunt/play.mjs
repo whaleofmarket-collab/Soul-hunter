@@ -1,3 +1,4 @@
+import {soundtrack} from './audio.mjs';
 import {keeperCue} from './fracture.mjs';
 import {oracleCue} from './oracle.mjs';
 import {gear,decode,buy,equip} from './forge.mjs';
@@ -52,8 +53,23 @@ $('#back').onclick=()=>forge.close();
 forge.onclose=()=>{if(resume&&draw&&document.hasFocus())play();};
 balances();
 equip(s,profile);
+const audio=soundtrack(),soundButton=$('#sound');
+let muted=false;
+try{muted=localStorage.getItem('hunt.muted')==='1';}catch{}
+function soundSetting(){
+  soundButton.textContent=muted?'Sound off · M':'Sound on · M';
+  soundButton.setAttribute('aria-pressed',String(!muted));
+  audio.setEnabled(!muted);
+  if(active && !muted)audio.start(s);
+}
+soundButton.onclick=()=>{
+  muted=!muted;
+  try{localStorage.setItem('hunt.muted',muted?'1':'0');}catch{}
+  soundSetting();
+};
+soundSetting();
 function menu(title,description,button){
-  active=false;
+  active=false;audio.pause();
   keys.clear();
   vault=attack=reflect=dodge=false;drag=null;
   $('aside').hidden=false;
@@ -76,6 +92,7 @@ function play(){
   s.reducedMotion=motion.matches;
   equip(s,profile);
   document.body.classList.remove("cover");
+  audio.start(s);
   active=true;clock=0;last=performance.now();
   $('aside').hidden=true;
 }
@@ -88,9 +105,10 @@ addEventListener('keydown',e=>{
     if(e.code==='KeyB'&&!e.repeat)forge.close();
     return;
   }
+  if(e.code==='KeyM'&&!e.repeat){soundButton.click();return;}
   if(e.code==='KeyB'&&!e.repeat){openForge();return;}
   if(!active){
-    if(e.code==='Enter' && !document.activeElement.matches('a,summary,#smith') && !e.repeat){e.preventDefault();play();}
+    if(e.code==='Enter' && !document.activeElement.matches('a,summary,#smith,#sound') && !e.repeat){e.preventDefault();play();}
     return;
   }
   if(e.code==='Escape'){pause();return;}
@@ -187,6 +205,7 @@ function frame(now){
         (held('ArrowDown')-held('ArrowUp'))*step*1.35);
       const before=s.earned;
       update(s,{side:held('KeyD')-held('KeyA'),forward:held('KeyW')-held('KeyS'),reflect,dodge,attack,vault});
+      audio.tick(s);
       vault=attack=reflect=dodge=false;
       if(s.earned>before){
         profile.souls+=s.earned-before;

@@ -393,3 +393,9 @@ Run node hunt/backend.test.mjs to check geometry limits, deterministic paused fr
 Movement eases the shoulder camera back. Hits briefly change camera distance while preserving aim. The Warden leans during dashes and recoils on damage. Successful strikes, Ember Return, reflections, ward absorption and damage emit distinct sparks at the contact point. The browser reduced-motion preference fixes camera distance and limits particle count and travel. Up to three events persist for 0.36 seconds of simulation time.
 
 Run node hunt/impact.test.mjs for camera and combat feedback checks. A seeded close-range wolf strike showed two remaining health and emitted a strike event in Chromium software WebGPU, Babylon WebGL2 and Lite. Existing hunt, bell and engine tests passed.
+
+## Milestone 38 · Adaptive music and stereo cues
+
+Start the hunt to unlock Web Audio. M or the menu sound button toggles audio and saves hunt.muted independently from progression. Pausing, opening the Forge or losing focus suspends playback. Synthesized music changes key between environments and increases tempo and percussion through pack combat and the three Keeper stages. Stereo cues use camera-relative pan and distance at onset. This is procedural stereo, without environmental occlusion or recorded performances.
+
+Run node hunt/audio.test.mjs for direction, attenuation, intensity and silent fallback. Chromium automation measured nonzero Web Audio analyser output on software WebGPU, Babylon WebGL2 and Lite, checked pause, resume and mute, and confirmed the saved mute state after reload. Physical speaker and headphone balance still needs listening tests.
