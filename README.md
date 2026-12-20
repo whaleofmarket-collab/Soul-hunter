@@ -4,7 +4,7 @@
 
 Run `py -m http.server 8080` on Windows or `python3 -m http.server 8080` from the repository root. Open [the third-person encounter](http://localhost:8080/hunt.html) or the server root and select **Enter in 3D**. Requires WebGL2 and a keyboard.
 
-Use WASD to move, drag or use arrows to look, and press F to face the active target. Walk through three seals. After the first, face the Ash Wolf with F. Tap J to strike within 2.45 metres or dash out of its leap and counterattack. Defeat it to unlock the remaining seals. Tap Space just before each orb hits to send it back. A cyan ring gives you 1.65 seconds to land one bonus strike on the Keeper. Shift dashes out of marked ground. Escape pauses.
+Use WASD to move, drag or use arrows to look, and press F to face the active target. Walk through three seals. After the first, face the Ash Wolf with F. Tap J to strike within 2.45 metres or dash out of its leap and counterattack. Enter the cyan gate to Ember Grove. Defeat both wolves, collect two seals and return through the northern gate. The optional violet shrine grants a one-hit shield that lasts until struck or the run ends. Tap Space just before each orb hits to send it back. A cyan ring gives you 1.65 seconds to land one bonus strike on the Keeper. Shift dashes out of marked ground. Escape pauses.
 
 The menu also links to [Bellbound](http://localhost:8080/bell.html) and [Classic](http://localhost:8080/index.html) with touch controls.
 

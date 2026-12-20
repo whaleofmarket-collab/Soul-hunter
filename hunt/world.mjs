@@ -4,9 +4,9 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
     stage:'seals',t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
-    beast:null,swing:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
+    pack:[],grove:false,gate:null,shrine:null,ward:false,swing:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
-    seals:[{x:0,z:3},{x:-6,z:-1},{x:6,z:-1}],
+    seals:[{x:0,z:3}],
     boss:{x:0,z:-5,hp:4,open:0,max:4,action:0,timer:1.75},
     bolts:[],pulses:[]
   };
@@ -24,16 +24,32 @@ export function look(s,dx,dy){
 }
 function hurt(s){
   if(s.hurt || s.dash)return;
-  s.hp--;
+  if(s.ward)s.ward=false;
+  else s.hp--;
   s.hurt=1.3;
   if(!s.hp)s.stage='lost';
 }
+export function closestWolf(s){
+  return s.pack.reduce((a,b)=>!a||distance(s,b)<distance(s,a)?b:a,null);
+}
 export function nearest(s){
-  if(s.beast)return s.beast;
+  if(s.pack.length)return closestWolf(s);
+  if(s.gate)return s.gate;
   return s.seals.reduce((a,b)=>distance(s,b)<distance(s,a)?b:a,s.seals[0]||s.boss);
 }
-function wolfTurn(s){
-  const w=s.beast;
+function wolf(x,z,delay=0){
+  return {x,z,state:delay?'wait':'hunt',heading:Math.PI,time:delay,hp:3};
+}
+function crossGate(s){
+  s.grove=!s.grove;
+  Object.assign(s,{x:0,z:7,yaw:0,heading:0,pitch:.26,dash:0,swing:0,gate:null,shrine:null});
+  if(s.grove){
+    s.pack=[wolf(-3,1),wolf(5,-3,1.35)];
+    s.seals=[{x:-6,z:-2},{x:6,z:-2}];
+    s.shrine={x:-9,z:4};
+  }else s.stage='boss';
+}
+function wolfTurn(s,w){
   w.time=Math.max(0,w.time-step);
   if(w.state==='hunt'){
     w.heading=Math.atan2(s.x-w.x,w.z-s.z);
@@ -59,7 +75,7 @@ function wolfTurn(s){
   }
 }
 function strike(s,input){
-  const target=s.beast||s.boss;
+  const target=closestWolf(s)||s.boss;
   if(input.attack && !s.swing && !s.dash && !s.guard){
     s.swing=.55;
     s.aim=distance(s,target)<3?Math.atan2(target.x-s.x,s.z-target.z):s.heading;
@@ -70,10 +86,13 @@ function strike(s,input){
   s.swing=Math.max(0,before-step);
   if(before<=.33 || s.swing>.33 || distance(s,target)>2.45)return;
   if((target.x-s.x)*Math.sin(s.aim)-(target.z-s.z)*Math.cos(s.aim)<-.05)return;
-  if(s.beast){
+  if(s.pack.length){
     target.hp--;
     target.state='stun';target.time=.78;
-    if(!target.hp)s.beast=null;
+    if(!target.hp){
+      s.pack.splice(s.pack.indexOf(target),1);
+      if(!s.pack.length && !s.seals.length)s.gate={x:0,z:0};
+    }
   }else if(s.boss.open){
     s.boss.open=0;
     if(!--s.boss.hp)victory(s);
@@ -105,7 +124,7 @@ export function update(s,input){
     s.z+=step*(s.dash?s.dz*19:-Math.cos(a)*5.5);
   }
   const b=s.boss,d=distance(s,b);
-  if(d<1.6){
+  if(!s.grove && d<1.6){
     s.x=b.x+1.6*(s.x-b.x)/(d||1);
     s.z=b.z+1.6*(d?(s.z-b.z)/d:1);
   }
@@ -114,14 +133,23 @@ export function update(s,input){
   b.open=Math.max(0,b.open-step);
   strike(s,input);
   if(s.stage==='won')return;
-  if(s.beast){wolfTurn(s);return;}
+  if(s.shrine && distance(s,s.shrine)<1.2){
+    s.ward=true;s.shrine=null;
+  }
+  if(s.pack.length){
+    for(const w of s.pack)wolfTurn(s,w);
+    return;
+  }
   if(s.stage==='seals'){
-    const first=s.seals.length===3;
-    s.seals=s.seals.filter(p=>distance(s,p)>1);
-    if(first && s.seals.length===2){
-      s.beast={x:0,z:0,state:'hunt',heading:0,time:0,hp:3};
+    if(s.gate){
+      if(distance(s,s.gate)<1.35)crossGate(s);
+    }else{
+      s.seals=s.seals.filter(p=>distance(s,p)>1);
+      if(!s.seals.length){
+        if(s.grove)s.gate={x:0,z:-9};
+        else s.pack.push(wolf(0,0));
+      }
     }
-    if(!s.seals.length)s.stage='boss';
     return;
   }
   b.timer-=step;

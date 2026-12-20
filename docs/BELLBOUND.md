@@ -285,3 +285,9 @@ This is one keyboard-controlled arena. Campaign progression, additional enemies 
 The first seal now locks the other two until the Ash Wolf falls. It chases, marks a fixed landing zone for 850 ms, leaps for 460 ms and recovers for 1.25 seconds. F faces the active target. J swings with a 220 ms windup and interrupts the wolf. The Keeper becomes vulnerable to one melee hit for 1.65 seconds after each reflected impact. Reflection alone can still win.
 
 The renderer reuses the predator rig, adds a swing trail and landing marker, and lights the colonnade with hanging lanterns and drifting sparks. Chromium automation cleared both fights. Run node hunt/test.mjs for combat regressions and the bell test scripts for shared rig coverage. This is still one PC arena with a single wolf. Pack tactics and campaign progression remain future work.
+
+## Milestone 16 · Ember Grove
+
+A cyan gate links the opening wolf encounter to a second arena. Two wolves pursue independently with a staggered start. F and melee assist target the nearest wolf. Clear both, claim two seals and return to the Keeper. The violet shrine is optional and absorbs one hit, even across a gate. Restart resets the run. The two arenas share a circular footprint and use instant transitions.
+
+Chromium automation cleared the full route without the shrine. The hunt simulation tests cover both routes including shield consumption. Run node hunt/test.mjs and all five bell test scripts.

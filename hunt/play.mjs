@@ -16,7 +16,7 @@ function menu(title,description,button){
   $('#go').textContent=button;
 }
 function pause(){
-  if(active)menu('Paused','J strikes the wolf. Find gold seals on the map. Reflect red orbs just before impact. Move out of marked ground.','Resume');
+  if(active)menu('Paused','J strikes wolves. Gold marks seals, cyan marks gates and violet marks the shield shrine. Reflect red orbs just before impact. Move out of marked ground.','Resume');
 }
 function failure(){
   draw=null;
@@ -65,15 +65,16 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null;};
 function hud(){
-  $('#life').textContent='◆'.repeat(s.hp)+'◇'.repeat(5-s.hp);
+  $('#life').textContent='◆'.repeat(s.hp)+'◇'.repeat(5-s.hp)+(s.ward?' 🛡':'');
   const target=nearest(s);
-  let text=s.stage==='seals'?'Seals  '+(3-s.seals.length)+'/3  ·  '+Math.ceil(distance(s,target))+' m':
+  let text=s.stage==='seals'?(s.grove?'Ember Grove':'Sunken Court')+' · Seals '+((s.grove?3:1)-s.seals.length)+'/3  ·  '+Math.ceil(distance(s,target))+' m':
     'Bell Keeper  '+s.boss.hp+'/4  ·  Reflect its fire';
   if(s.pulses.some(p=>distance(p,s)<2.6))text='Leave the red circle!';
   else if(s.bolts.some(b=>!b.returned && distance(s,b)<2.8))text='Reflect now · Space';
-  if(s.beast){
-    const cue=s.beast.state==='warn'?'Dash or interrupt':distance(s,s.beast)<2.45?'Strike · J':'Close in · F to face';
-    text='Ash Wolf '+s.beast.hp+'/3 · '+cue;
+  if(s.gate)text=s.grove?'Return to Keeper · F'+(s.shrine?' / Violet shrine grants shield':''):'Enter Ember Grove · F';
+  if(s.pack.length){
+    const cue=target.state==='warn'?'Dash or interrupt':distance(s,target)<2.45?'Strike · J':'Close in · F to face';
+    text=(s.grove?'Grove · '+s.pack.length+' left · ':'Ash Wolf ')+target.hp+'/3 · '+cue;
   }else if(s.boss.open && !s.bolts.some(v=>!v.returned) && !s.pulses.length)text='Keeper exposed · J up close';
   $('#tip').textContent=text;
   $('#skills').textContent='Space · '+(s.cooldown?s.cooldown.toFixed(1):'Reflect')+
@@ -87,8 +88,10 @@ function hud(){
   dot(0,0,radius*9+4,'#a1f2de88');
   dot(0,0,radius*9,'#06131eec');
   map.rotate(-s.yaw);
-  dot(s.boss.x,s.boss.z,10,'#ff7461');
-  if(s.beast)dot(s.beast.x,s.beast.z,10,'#ff4324');
+  if(!s.grove)dot(s.boss.x,s.boss.z,10,'#ff7461');
+  if(s.gate)dot(s.gate.x,s.gate.z,12,'#66ffeb');
+  if(s.shrine)dot(s.shrine.x,s.shrine.z,11,'#cc82ff');
+  for(const w of s.pack)dot(w.x,w.z,10,'#ff4324');
   for(const v of s.seals)dot(v.x,v.z,9,'#ffdb75');
   for(const v of s.bolts)dot(v.x,v.z,5,v.returned?'#80ffcc':'#ff6957');
   map.translate(s.x*9,s.z*9);map.rotate(s.yaw);
@@ -108,7 +111,7 @@ function frame(now){
       clock-=step;
       if(s.stage==='lost'||s.stage==='won'){
         const won=s.stage==='won';
-        menu(won?'Curse broken':'The court falls silent',won?'The three seals are free. The Keeper has fallen.':'Press Space as the orb approaches. Dash out of red circles with Shift.','Hunt again');
+        menu(won?'Curse broken':'The court falls silent',won?'The three seals are free. The Keeper has fallen.':'Strike wolves with J. Reflect orbs with Space. Dash out of red circles with Shift.','Hunt again');
         break;
       }
     }

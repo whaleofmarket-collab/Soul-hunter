@@ -12,10 +12,10 @@ near(a.x,distance(create(),b));
 for(let i=0;i<200;i++)update(a,{forward:1});
 near(Math.hypot(a.x,a.z),radius);
 const s=create();
-for(let i=0;i<800 && s.seals.length;i++){
+for(let i=0;i<1800 && s.stage!=='boss';i++){
   const p=nearest(s);
   s.yaw=Math.atan2(p.x-s.x,s.z-p.z);
-  update(s,{forward:distance(s,p)>1.9||!s.beast?1:0,attack:!!s.beast});
+  update(s,{forward:distance(s,p)>1.9||!s.pack.length?1:0,attack:!!s.pack.length});
 }
 assert.equal(s.stage,'boss');
 const idle=structuredClone(s);
@@ -37,9 +37,9 @@ assert.equal(s.stage,'won');
 assert.equal(s.hp,5);
 console.log('Court camera, movement, defeat and flawless victory passed');
 const wolf=create();
-while(!wolf.beast)update(wolf,{forward:1});
-while(wolf.beast.state==='hunt')update(wolf,{});
-assert.equal(wolf.beast.state,'warn');
+while(!wolf.pack[0])update(wolf,{forward:1});
+while(wolf.pack[0].state==='hunt')update(wolf,{});
+assert.equal(wolf.pack[0].state,'warn');
 const dodge=structuredClone(wolf);
 update(dodge,{side:1,dodge:true});
 for(let i=0;i<85;i++){
@@ -48,9 +48,9 @@ for(let i=0;i<85;i++){
 }
 assert.equal(wolf.hp,4);
 assert.equal(dodge.hp,5);
-assert.equal(wolf.beast.state,'stun');
+assert.equal(wolf.pack[0].state,'stun');
 for(let i=0;i<90;i++)update(wolf,{attack:true});
-assert.equal(wolf.beast,null);
+assert.equal(wolf.pack.length,0);
 const close=create();
 close.stage='boss';
 close.seals=[];
@@ -62,3 +62,26 @@ close.boss.open=1.65;
 cut();cut();
 assert.equal(close.boss.hp,3);
 console.log('Leap, dodge, melee and single-use opening passed');
+const route=create();
+function travelUntil(done,goal=nearest){
+  for(let i=0;i<1200 && !done();i++){
+    const p=goal(route);
+    route.yaw=Math.atan2(p.x-route.x,route.z-p.z);
+    const fighting=route.pack.length>0;
+    update(route,{forward:!fighting||distance(route,p)>1.9?1:0,attack:fighting});
+  }
+  assert.ok(done());
+}
+travelUntil(()=>route.grove);
+assert.equal(route.pack.length,2);
+assert.equal(route.seals.length,2);
+travelUntil(()=>!route.pack.length);
+travelUntil(()=>route.ward,s=>s.shrine);
+assert.equal(route.shrine,null);
+travelUntil(()=>route.stage==='boss');
+assert.ok(!route.grove && route.ward);
+const hp=route.hp;
+travelUntil(()=>!route.ward,()=>({x:0,z:-5}));
+assert.equal(route.hp,hp);
+assert.equal(create().ward,false);
+console.log('Pack, shrine and cross-area shield passed');

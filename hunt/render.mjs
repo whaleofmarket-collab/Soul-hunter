@@ -19,11 +19,11 @@ out vec4 color;
 uniform sampler2D rock;
 uniform vec3 seals[3],pulse;
 uniform vec2 hunter,boss;
-uniform float shield;
+uniform float shield,grove;
 float ring(float r,float w){return 1.-smoothstep(w,w+.025,abs(r));}
 void main(){
   vec3 ray=normalize(forward+.59*(uv.x*aspect*right+uv.y*up));
-  vec3 haze=vec3(.105,.225,.258);
+  vec3 haze=mix(vec3(.105,.225,.258),vec3(.58,.195,.093),grove);
   float lunar=distance(ray,normalize(vec3(-.36,.27,-1.)));
   vec3 sky=mix(haze,vec3(.009,.032,.082),smoothstep(.0,.68,ray.y));
   sky+=vec3(.5,.8,.82)*(.4*exp(-lunar*7.)+1.-smoothstep(.062,.065,lunar));
@@ -37,10 +37,11 @@ void main(){
   float edge=min(min(tile.x,1.-tile.x),min(tile.y,1.-tile.y));
   vec3 albedo=texture(rock,p*.19).rgb;
   vec3 floorColor=(vec3(.045,.072,.088)+albedo*vec3(.36,.44,.51))*(.55+.45*smoothstep(.002,.021,edge));
+  if(grove>.5)floorColor=vec3(.105,.035,.025)+albedo*vec3(.61,.29,.12);
   float d=distance(p,hunter);
   floorColor+=vec3(.06,.32,.28)*exp(-d*1.25);
   floorColor*=1.-.85*exp(-d*d*4.);
-  floorColor+=vec3(.44,.12,.02)*exp(-distance(p,boss)*.74);
+  if(grove<.5)floorColor+=vec3(.44,.12,.02)*exp(-distance(p,boss)*.74);
   floorColor+=vec3(.19,.62,.56)*(ring(r-12.,.028)+.38*ring(r-11.79,.018)+shield*ring(d-1.4,.04));
   for(int i=0;i<3;i++){
     float a=distance(p,seals[i].xy);
@@ -95,7 +96,7 @@ function program(gl,vertex,fragment){
   }
   gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-  const names=['eye','forward','right','up','aspect','time','hunter','boss','shield','pulse','seals[0]'];
+  const names=['eye','forward','right','up','aspect','time','hunter','boss','shield','grove','pulse','seals[0]'];
   return {p,...Object.fromEntries(names.map(k=>[k,gl.getUniformLocation(p,k)]))};
 }
 
@@ -163,6 +164,23 @@ export function renderer(canvas,onReady){
     segment(polar(a,r,0),polar(a,r+.25,.13+.48*Math.sin(i*37)**2),.42,.09,slate);
   }
   const staticCount=count;
+  // Keep the forest in its own instance range so only one landscape draws.
+  const court=data.slice(0,count*12);
+  count=0;
+  for(let i=0;i<52;i++){
+    const a=i*2.4,r=17.8+6*Math.sin(i)**2,h=5+5*Math.cos(i*17)**2;
+    const wood=[.18,.075,.04],leaf=i%2?[.85,.19,.035]:[.48,.06,.02];
+    const tree=(y,dr=0)=>polar(a,r+dr,y);
+    segment(tree(0),tree(h,1),.68,.16,wood);
+    for(let j=0;j<4;j++){
+      const end=polar(a+.14*Math.cos(j*2+i),r+1+Math.sin(j)*1.6,h-j*.72);
+      segment(tree(h*.45,.45),end,.22,.07,wood);
+      segment(end,[end[0],end[1]+1.6,end[2]],2.25,.25,leaf);
+    }
+    segment(tree(0),tree(.7+i%4*.43),1.3,.32,slate);
+  }
+  const forest=data.slice(0,count*12);
+  let grove=null;
   function figure(s,role,x,z,heading,scale){
     const n=buildBones(s,bones,role);
     const sin=Math.sin(heading),cos=Math.cos(heading);
@@ -197,13 +215,18 @@ export function renderer(canvas,onReady){
     use(sky);
     const b=s.boss,p=s.pulses[0];
     gl.uniform2f(sky.hunter,s.x,s.z);gl.uniform2f(sky.boss,b.x,b.z);
+    gl.uniform1f(sky.grove,s.grove?1:0);
     gl.uniform1f(sky.shield,s.guard?1:0);
     gl.uniform3f(sky.pulse,p?.x||0,p?.z||0,p?p.time/1.1:0);
     const seals=new Float32Array(9);
     s.seals.forEach((v,i)=>seals.set([v.x,v.z,1],i*3));
     gl.uniform3fv(sky['seals[0]'],seals);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    count=staticCount;
+    if(grove!==s.grove){
+      grove=s.grove;
+      data.set(grove?forest:court);
+    }
+    count=grove?forest.length/12:staticCount;
     for(const v of s.seals){
       const y=1.2+.15*Math.sin(s.t*3+v.x);
       ring(v.x,y,v.z,.52,s.t,amber);
@@ -221,9 +244,18 @@ export function renderer(canvas,onReady){
         segment(spark,[spark[0],phase+.08,spark[2]],.025,.001,amber);
       }
     }
-    const w=s.beast;
-    if(w){
-      figure(s,'predator',w.x,w.z,w.heading,.023);
+    if(s.gate){
+      const {x,z}=s.gate;
+      for(let j=0;j<3;j++)ring(x,1.6,z,1.55-j*.15,s.t*.6+j*.4,cyan);
+    }
+    if(s.shrine){
+      const {x,z}=s.shrine,violet=[1.35,.35,2];
+      segment([x,0,z],[x,1,z],.66,.35,stone);
+      orb(x,1.56+.12*Math.sin(s.t*3),z,.34,violet);
+      ring(x,1.5,z,.77,s.t,violet);
+    }
+    for(const w of s.pack){
+      figure({...s,beast:w},'predator',w.x,w.z,w.heading,.023);
       if(w.state==='warn'||w.state==='leap'){
         const mark=i=>[w.tx+1.35*Math.cos(i*Math.PI/16),.06,w.tz+1.35*Math.sin(i*Math.PI/16)];
         for(let i=0;i<32;i++)segment(mark(i),mark(i+1),.048,.048,red);
@@ -236,7 +268,7 @@ export function renderer(canvas,onReady){
       };
       for(let i=0;i<14;i++)segment(edge(i),edge(i+1),.07-i*.005,.065-i*.005,cyan);
     }
-    if(b.hp){
+    if(!s.grove && b.hp){
       const angle=Math.atan2(s.x-b.x,b.z-s.z);
       figure(s,'keeper',b.x,b.z,angle,.022);
       if(b.open)ring(b.x,2,b.z,1.9,angle,cyan);
