@@ -138,3 +138,25 @@ Press Enter on the title screen to begin. P suspends the local encounter while g
 The EmberPreferences01 slot stores these six choices separately from progression. Invalid data is preserved. Mute is session-only. The menu suspends combat and input, while the soundtrack continues quietly. Health bars include numeric values and the forge shows rank markers and prices.
 
 Run Tests/Presentation.cpp for standalone navigation and record checks. In Unreal Play, inspect the title at 720p and 1080p, check both HUD sizes and the longest dialogue lines, pause during an enemy windup, then reopen Play to check settings persistence.
+
+## Milestone 30 · Windows build preparation
+
+Use a Windows PC with the editor prerequisites above and Python 3.9 or newer. Close the editor. From the repository root run
+
+    py -3 unreal/package_pc.py
+
+Use the default Development configuration for testing. The script runs Verify.ps1, then Unreal Automation Tool to build, cook, stage and archive Win64. A fresh directory under PC-Builds is reserved for each attempt. The final check looks for an MZ launcher header and a nonempty pak. Keep the entire Windows directory together. The check cannot establish that the game starts.
+
+For a custom installation or output directory, run
+
+    py -3 unreal/package_pc.py --engine "D:\Unreal\UE_5.6" --output "D:\Test Builds"
+
+Use --config Shipping only after verifying Development. The workflow never publishes an archive. For a portable source check use --check-only. Run Tests/test_package.py to test the wrapper with simulated tool calls.
+
+### Release checks still required
+
+- Build the editor and run Ember.Progression.SaveRoundTrip. Check material compilation and packaged startup on a second Windows installation.
+- Test keyboard capture, settings persistence, readability at 720p and 1080p, audio latency and repeated pause and resume.
+- Finish both vows, retry the boss, restart the game and verify that progression persists separately from the quest.
+- Profile frame times and memory in the forest and during double eruptions. Record hardware, driver, resolution and configuration.
+- Review asset distribution rights and remaining placeholder art before public distribution.

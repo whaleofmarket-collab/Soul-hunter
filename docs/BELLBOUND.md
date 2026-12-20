@@ -349,3 +349,7 @@ Added a standalone terrain and audio benchmark. Terrain samples use a three-row 
 ## Milestone 29 · Unreal menus and accessible HUD
 
 Title and pause menus, six saved options, combat meters, quest panels and forge rank indicators are integrated in the Unreal source. Press Enter to start, P to pause on the ground and O for settings. All eleven standalone C++ tests and seven browser scripts passed. Unreal compilation, visual layout, disk persistence and runtime input still need an editor test. The browser build remains unchanged.
+
+## Milestone 30 · PC packaging preparation
+
+The Windows wrapper runs the existing material and editor check before BuildCookRun. Each attempt uses a new archive directory. Portable preflight and three mocked Python tests passed. No Windows build, executable, engine validation, performance certification or release was produced in this Linux workspace. Follow unreal/README.md for the required machine checks.
