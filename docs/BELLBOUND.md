@@ -301,3 +301,7 @@ The grove now uses a seven-sided perimeter and five collision stones. Terrain ge
 Face a nearby grove stone and tap E when prompted. The hunter tucks into a 620 ms arc with camera lift. Vaults share the dash cooldown. A gate records the area and shield state in memory. Defeat offers a full-health retry from that area's entrance. Refreshing or starting again after victory resets progress.
 
 The seven hunt and bell test scripts passed, including 80 vault landings and both checkpoint types. Chromium automation tested E from a seeded stone approach, then completed the route with a forced low-health defeat and a successful Keeper retry.
+
+## Milestone 19a · Ember loam
+
+Generated an original forest floor base color and encoded it at 1024 square for both renderers. The browser uses mirrored wrapping and two sampling scales in the grove. Court stone remains separate. Tested grove entry and movement in Chromium with a seeded gate. Seven Node suites passed.

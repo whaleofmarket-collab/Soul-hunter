@@ -38,7 +38,10 @@ void main(){
   float edge=min(min(tile.x,1.-tile.x),min(tile.y,1.-tile.y));
   vec3 albedo=texture(rock,p*.19).rgb;
   vec3 floorColor=(vec3(.045,.072,.088)+albedo*vec3(.36,.44,.51))*(.55+.45*smoothstep(.002,.021,edge));
-  if(grove>.5)floorColor=vec3(.105,.035,.025)+albedo*vec3(.61,.29,.12);
+  if(grove>.5){
+    vec3 detail=texture(rock,mat2(.8,.6,-.6,.8)*p*.42).rgb;
+    floorColor=mix(detail,albedo,.25)*vec3(1.13,.97,.86)+vec3(.018,.012,.009);
+  }
   float d=distance(p,hunter);
   floorColor+=vec3(.06,.32,.28)*exp(-d*1.25);
   floorColor*=1.-.85*exp(-d*d*4.);
@@ -105,16 +108,25 @@ export function renderer(canvas,onReady){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:true});
   if(!gl)throw Error('WebGL2 unavailable');
   const sky=program(gl,skyVertex,skyFragment),actors=program(gl,actorVertex,actorFragment);
-  const texture=gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D,texture);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([75,73,71,255]));
-  const image=new Image();
-  image.onload=()=>{
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    onReady?.();
-  };
-  image.src='assets/textures/mountain_rock.jpg';
+  function surface(file,mirror){
+    const texture=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([75,73,71,255]));
+    if(mirror)for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]){
+      gl.texParameteri(gl.TEXTURE_2D,axis,gl.MIRRORED_REPEAT);
+    }
+    const image=new Image();
+    image.onload=()=>{
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      onReady?.();
+    };
+    image.src='assets/textures/'+file;
+    return texture;
+  }
+  const courtFloor=surface('mountain_rock.jpg',false);
+  const groveFloor=surface('ember_loam.jpg',true);
   const geometry=[];
   const point=(i,z)=>[Math.cos(i*Math.PI/5),Math.sin(i*Math.PI/5),z];
   for(let i=0;i<10;i++){
@@ -227,6 +239,7 @@ export function renderer(canvas,onReady){
       gl.uniform1f(p.aspect,width/height);gl.uniform1f(p.time,s.t);
     }
     use(sky);
+    gl.bindTexture(gl.TEXTURE_2D,s.grove?groveFloor:courtFloor);
     const b=s.boss,p=s.pulses[0];
     gl.uniform2f(sky.hunter,s.x,s.z);gl.uniform2f(sky.boss,b.x,b.z);
     gl.uniform1f(sky.grove,s.grove?1:0);
