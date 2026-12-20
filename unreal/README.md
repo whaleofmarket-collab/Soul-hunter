@@ -1,0 +1,19 @@
+# Ember · Unreal Engine terrain prototype
+
+This is an experimental UE 5.6 C++ project alongside the browser game. The map is generated at play time. It covers a 128 m square valley with steep ridges, a dry streambed and a line of ruined arches. The walker is a cylinder proxy. Combat, enemies, vaulting and checkpoints remain in the browser game.
+
+## Windows editor setup
+
+1. Keep the whole repository together so the editor can read the original texture from assets/textures/ember_loam.jpg.
+2. With Unreal Engine 5.6, Visual Studio 2022 Game development with C++ and Windows SDK installed, right-click Ember.uproject and generate Visual Studio project files. Open Ember.sln and build EmberEditor in Development Editor for Win64.
+3. Open Ember.uproject. The empty Entry map is intentional. Use Execute Python Script in the editor and select Content/BuildLoam.py. Wait for the material to compile. It generates local assets in Content/Generated and preserves an existing M_Loam. Restart Play after any material changes.
+4. Press Play in the selected viewport using Default Player Start. Click to capture the mouse. Look with the mouse, move with WASD, sprint with left Shift and jump with Space. Follow the pillars uphill. Walking past the perimeter resets the walker to the start.
+
+## Verification
+
+From this directory, compile the standalone terrain check with a C++17 compiler.
+
+    g++ -std=c++17 -Wall -Wextra -pedantic Tests/Relief.cpp -o relief
+    ./relief
+
+The check covers mesh topology and the height function. The Unreal build, editor asset import, lighting, collision and controls still need an engine smoke test. Check that the generated material appears and the walker rests on the slope, collides with pillars and returns from the boundary. No packaged build or engine performance benchmark is included.

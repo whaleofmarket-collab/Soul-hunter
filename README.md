@@ -1,5 +1,7 @@
 # Soul Hunter
 
+See the [Unreal Engine terrain prototype](unreal/README.md) for editor setup and current limitations.
+
 ## The Sunken Court · PC preview
 
 Run `py -m http.server 8080` on Windows or `python3 -m http.server 8080` from the repository root. Open [the third-person encounter](http://localhost:8080/hunt.html) or the server root and select **Enter in 3D**. Requires WebGL2 and a keyboard.

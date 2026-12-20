@@ -1,0 +1,131 @@
+#include "GroveMode.h"
+#include "Relief.h"
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "InputCoreTypes.h"
+#include "Modules/ModuleManager.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerStart.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
+
+IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Ember, "Ember");
+
+AGroveWalker::AGroveWalker()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    bUseControllerRotationYaw = false;
+    GetCharacterMovement()->bOrientRotationToMovement = true;
+    GetCharacterMovement()->RotationRate = FRotator(0,540,0);
+    GetCharacterMovement()->JumpZVelocity = 510;
+    auto* Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Boom"));
+    Arm->SetupAttachment(GetRootComponent());
+    Arm->TargetArmLength = 420;
+    Arm->TargetOffset = FVector(0,0,70);
+    Arm->SocketOffset = FVector(0,55,0);
+    Arm->bUsePawnControlRotation = true;
+    auto* Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Shoulder"));
+    Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Body(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    auto* Marker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WalkerProxy"));
+    Marker->SetupAttachment(GetRootComponent());
+    Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Marker->SetStaticMesh(Body.Object);
+    Marker->SetRelativeScale3D(FVector(.62,.62,1.72));
+}
+
+void AGroveWalker::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    auto* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->IsLocalController()) return;
+    float DX, DY;
+    PC->GetInputMouseDelta(DX,DY);
+    FRotator View = PC->GetControlRotation();
+    View.Yaw += DX * .24f;
+    View.Pitch = FMath::Clamp(FRotator::NormalizeAxis(View.Pitch) - DY * .24, -65., 40.);
+    PC->SetControlRotation(View);
+    const FRotationMatrix Basis(FRotator(0,View.Yaw,0));
+    AddMovementInput(Basis.GetUnitAxis(EAxis::X), PC->IsInputKeyDown(EKeys::W)-PC->IsInputKeyDown(EKeys::S));
+    AddMovementInput(Basis.GetUnitAxis(EAxis::Y), PC->IsInputKeyDown(EKeys::D)-PC->IsInputKeyDown(EKeys::A));
+    GetCharacterMovement()->MaxWalkSpeed = PC->IsInputKeyDown(EKeys::LeftShift) ? 920 : 510;
+    if (PC->WasInputKeyJustPressed(EKeys::SpaceBar)) Jump();
+    if (PC->WasInputKeyJustReleased(EKeys::SpaceBar)) StopJumping();
+    const FVector P = GetActorLocation();
+    if (FMath::Max(FMath::Abs(P.X),FMath::Abs(P.Y)) > 6250 || P.Z < -1800)
+    {
+        SetActorLocation(FVector(-2600,0,100*Relief::Height(-26,0)+120));
+        GetCharacterMovement()->StopMovementImmediately();
+    }
+}
+
+AGroveMode::AGroveMode()
+{
+    DefaultPawnClass = AGroveWalker::StaticClass();
+}
+
+void AGroveMode::InitGame(const FString& MapName, const FString& Options, FString& Error)
+{
+    Super::InitGame(MapName,Options,Error);
+    UWorld* World = GetWorld();
+    auto* Land = World->SpawnActor<AActor>();
+    auto* Ground = NewObject<UProceduralMeshComponent>(Land);
+    Land->SetRootComponent(Ground);
+    Ground->SetCollisionProfileName(TEXT("BlockAll"));
+    Ground->RegisterComponent();
+    TArray<FVector> Points, Normals;
+    TArray<FVector2D> UV;
+    TArray<int32> Indices;
+    TArray<FProcMeshTangent> Tangents;
+    using namespace Relief;
+    for (int Y=-Half; Y<=Half; ++Y)
+        for (int X=-Half; X<=Half; ++X)
+        {
+            Points.Emplace(100*X,100*Y,100*Height(X,Y));
+            UV.Emplace(X*.4,Y*.4);
+            const double SlopeX = (Height(X+1,Y)-Height(X-1,Y))*.5;
+            const double SlopeY = (Height(X,Y+1)-Height(X,Y-1))*.5;
+            Normals.Add(FVector(-SlopeX,-SlopeY,1).GetSafeNormal());
+            Tangents.Emplace(FVector(1,0,SlopeX).GetSafeNormal(),false);
+        }
+    Triangles([&](int A,int B,int C){ Indices.Add(A);Indices.Add(B);Indices.Add(C); });
+    Ground->CreateMeshSection(0,Points,Indices,Normals,UV,TArray<FColor>(),Tangents,true);
+    if (auto* Mat = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Loam.M_Loam")))
+        Ground->SetMaterial(0,Mat);
+
+    // Repeated broken stone arches mark the ascent.
+    auto* Cube = LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+    auto Block = [&](double X,double Y,double Z,double W,double D,double H){
+        auto* Part = NewObject<UStaticMeshComponent>(Land);
+        Part->SetupAttachment(Ground);
+        Part->SetStaticMesh(Cube);
+        Part->SetRelativeLocation(FVector(X,Y,Z)*100);
+        Part->SetRelativeScale3D(FVector(W,D,H));
+        Part->SetCollisionProfileName(TEXT("BlockAll"));
+        Part->RegisterComponent();
+    };
+    for (int X=-18; X<=36; X+=9)
+    {
+        const double Z = Height(X,0);
+        Block(X,-3,Z+2,1.3,1.3,6);
+        Block(X,3,Z+2,1.3,1.3,6);
+        if (X%18==0) Block(X,0,Z+5.4,1.55,7.6,.8);
+    }
+    auto* Sun = World->SpawnActor<ADirectionalLight>();
+    auto* Light = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
+    Light->SetMobility(EComponentMobility::Movable);
+    Light->SetIntensity(8.f);
+    Sun->SetActorRotation(FRotator(-30,-45,0));
+    auto* Sky = NewObject<USkyAtmosphereComponent>(Land);
+    Sky->SetupAttachment(Ground);
+    Sky->RegisterComponent();
+    World->SpawnActor<APlayerStart>(FVector(-2600,0,100*Height(-26,0)+120),FRotator::ZeroRotator);
+}

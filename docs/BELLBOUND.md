@@ -305,3 +305,7 @@ The seven hunt and bell test scripts passed, including 80 vault landings and bot
 ## Milestone 19a · Ember loam
 
 Generated an original forest floor base color and encoded it at 1024 square for both renderers. The browser uses mirrored wrapping and two sampling scales in the grove. Court stone remains separate. Tested grove entry and movement in Chromium with a seeded gate. Seven Node suites passed.
+
+## Milestone 19b · Unreal terrain prototype
+
+Added a parallel UE 5.6 C++ project in unreal. BuildLoam.py imports the shared base color and uses constant roughness. The standalone C++ test passed for 32,768 triangles, banks, ridge and climb. UE was unavailable in the workspace. Compile EmberEditor and smoke-test Play and material import before treating this as a working migration. The browser remains the playable combat build. Water, caves, detailed meshes and the combat port are pending.
