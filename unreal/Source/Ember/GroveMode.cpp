@@ -39,16 +39,49 @@ AGroveWalker::AGroveWalker()
     auto* Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Shoulder"));
     Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Body(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-    auto* Marker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WalkerProxy"));
-    Marker->SetupAttachment(GetRootComponent());
-    Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Marker->SetStaticMesh(Body.Object);
-    Marker->SetRelativeScale3D(FVector(.62,.62,1.72));
+    HunterPose::Build(Motion,[&](auto,auto,double,double,auto){
+        const FName Id(*FString::Printf(TEXT("HunterPart%02d"),Parts.Num()));
+        auto* Piece = CreateDefaultSubobject<UStaticMeshComponent>(Id);
+        Piece->SetupAttachment(GetRootComponent());
+        Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Piece->SetStaticMesh(Body.Object);
+        Parts.Add(Piece);
+    });
+    ApplyPose();
+}
+
+void AGroveWalker::BeginPlay()
+{
+    Super::BeginPlay();
+    UMaterialInterface* Palette[] = {
+        LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Mantle.M_Mantle")),
+        LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Iron.M_Iron")),
+        LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/M_Copper.M_Copper"))
+    };
+    int32 Index=0;
+    HunterPose::Build(Motion,[&](auto,auto,double,double,HunterPose::Finish Finish){
+        if (auto* Mat=Palette[static_cast<int>(Finish)]) Parts[Index]->SetMaterial(0,Mat);
+        ++Index;
+    });
+}
+
+void AGroveWalker::ApplyPose()
+{
+    int32 Index=0;
+    HunterPose::Build(Motion,[&](HunterPose::Point A,HunterPose::Point B,double Width,double Depth,auto){
+        const FVector Start(A.X,A.Y,A.Z), End(B.X,B.Y,B.Z);
+        const FVector Axis=End-Start;
+        const FQuat Rotation=FRotationMatrix::MakeFromZY(Axis,FMath::Abs(Axis.GetSafeNormal().Y)>.99 ? FVector::UpVector : FVector::RightVector).ToQuat();
+        Parts[Index++]->SetRelativeTransform(FTransform(Rotation,(Start+End)*.5,
+            FVector(Width,Depth,Axis.Size()+1.)*.01));
+    });
 }
 
 void AGroveWalker::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    Motion.Advance(DeltaSeconds,GetVelocity().Size2D(),GetCharacterMovement()->IsFalling());
+    ApplyPose();
     auto* PC = Cast<APlayerController>(GetController());
     if (!PC || !PC->IsLocalController()) return;
     float DX, DY;

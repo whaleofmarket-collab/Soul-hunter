@@ -2,7 +2,10 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
+#include "HunterPose.h"
 #include "GroveMode.generated.h"
+
+class UStaticMeshComponent;
 
 UCLASS()
 class EMBER_API AGroveWalker : public ACharacter
@@ -11,6 +14,12 @@ class EMBER_API AGroveWalker : public ACharacter
 public:
     AGroveWalker();
     virtual void Tick(float DeltaSeconds) override;
+    virtual void BeginPlay() override;
+private:
+    UPROPERTY()
+    TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+    HunterPose::Motion Motion;
+    void ApplyPose();
 };
 
 UCLASS()

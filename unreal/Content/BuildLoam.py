@@ -7,7 +7,7 @@ SOURCE = ROOT.parent / "assets" / "textures" / "ember_loam.jpg"
 DEST = "/Game/Generated"
 
 
-def make_material(name, rgb=None, texture=None):
+def make_material(name, rgb=None, texture=None, metal=0., roughness=.84):
     assets = ue.EditorAssetLibrary
     if assets.does_asset_exist(DEST + "/" + name):
         ue.log("Preserving existing " + name)
@@ -61,7 +61,9 @@ def make_material(name, rgb=None, texture=None):
         connect(normal, ue.MaterialProperty.MP_NORMAL)
     else:
         base = node("Constant3Vector", -400, 0, constant=ue.LinearColor(*rgb, 1.0))
-        rough = node("Constant", -400, 200, r=.84)
+        rough = node("Constant", -400, 200, r=roughness)
+        if metal:
+            connect(node("Constant", -400, 340, r=metal), ue.MaterialProperty.MP_METALLIC)
     connect(base, ue.MaterialProperty.MP_BASE_COLOR)
     connect(rough, ue.MaterialProperty.MP_ROUGHNESS)
     edit.recompile_material(material)
@@ -92,6 +94,9 @@ def build():
     make_material("M_Pine", rgb=(.025,.089,.057))
     make_material("M_Russet", rgb=(.35,.065,.016))
     make_material("M_Slate", rgb=(.115,.128,.139))
+    make_material("M_Mantle", rgb=(.014,.042,.053))
+    make_material("M_Iron", rgb=(.16,.19,.22), metal=.82, roughness=.36)
+    make_material("M_Copper", rgb=(.88,.41,.13), metal=.9, roughness=.27)
     ue.log("Ember materials ready.")
 
 

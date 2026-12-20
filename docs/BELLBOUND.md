@@ -313,3 +313,7 @@ Added a parallel UE 5.6 C++ project in unreal. BuildLoam.py imports the shared b
 ## Milestone 20 · Unreal grove materials and lighting
 
 M_LoamV2 estimates roughness and normal detail from the shared loam texture. The valley adds 577 deterministic, instanced trees with simple trunk and crown meshes, warmer sunlight, sky fill and height fog. Run unreal/Verify.ps1 on Windows with UE 5.6 before testing Play. The standalone terrain and woodland tests passed. Unreal compilation, material graph generation, PowerShell execution, rendered appearance and performance remain unverified in this environment.
+
+## Milestone 21 · Unreal hunter motion prototype
+
+Replaced the single cylinder with a 22-part procedural hunter, mantle and sheathed relic. CPU pose tests cover 1,800 frames including transitions, limb lengths and bounds. Rerun the material importer for the new palette. UE compilation and in-engine movement still require testing. Combat remains in the browser game.

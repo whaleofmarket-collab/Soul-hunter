@@ -11,7 +11,7 @@ foreach ($file in @($build,$editor,$project,$script)) {
 if ($LASTEXITCODE -ne 0) { throw "EmberEditor build failed ($LASTEXITCODE)" }
 & $editor $project '-run=pythonscript' "-script=$script" -unattended -nop4 -stdout
 if ($LASTEXITCODE -ne 0) { throw "Editor material import failed ($LASTEXITCODE)" }
-foreach ($name in 'M_LoamV2','M_Pine','M_Russet','M_Slate','M_Bark','ember_loam') {
+foreach ($name in 'M_LoamV2','M_Pine','M_Russet','M_Slate','M_Bark','M_Mantle','M_Iron','M_Copper','ember_loam') {
     if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot "Content\Generated\$name.uasset"))) {
         throw "Missing generated asset $name"
     }

@@ -1,6 +1,6 @@
 # Ember · Unreal Engine terrain prototype
 
-This is an experimental UE 5.6 C++ project alongside the browser game. The map is generated at play time. It covers a 128 m square valley with steep ridges, a dry streambed and a line of ruined arches. The walker is a cylinder proxy. Combat, enemies, vaulting and checkpoints remain in the browser game.
+This is an experimental UE 5.6 C++ project alongside the browser game. The map is generated at play time. It covers a 128 m square valley with steep ridges, a dry streambed and a line of ruined arches. The hunter uses an articulated primitive rig. Combat, enemies, vaulting and checkpoints remain in the browser game.
 
 ## Windows editor setup
 
@@ -20,8 +20,14 @@ The check covers mesh topology and the height function. The Unreal build, editor
 
 ## Milestone 20 · Forest and lighting
 
-From PowerShell in this directory, run `.\Verify.ps1` with the editor closed. For a custom engine location, use `.\Verify.ps1 -EngineRoot 'D:\Unreal\UE_5.6'`. This builds the editor target, runs the material importer and checks the six generated files. Alternatively repeat the manual import step above. Existing M_Loam stays untouched. The terrain now uses M_LoamV2.
+From PowerShell in this directory, run `.\Verify.ps1` with the editor closed. For a custom engine location, use `.\Verify.ps1 -EngineRoot 'D:\Unreal\UE_5.6'`. This builds the editor target, runs the material importer and checks the generated files. Alternatively repeat the manual import step above. Existing M_Loam stays untouched. The terrain now uses M_LoamV2.
 
 The new material estimates tangent normals and roughness from the base color. It assumes the 1024-square loam texture. These are artistic approximations. The instanced trees use basic engine meshes and solid colors. In Play, inspect the uphill path, tree collisions, fog, shadows, sky fill and ground detail. Check the Output Log for shader errors. The script does not check the rendered result.
 
 For the placement test, run `g++ -std=c++17 -Wall -Wextra -pedantic Tests/Woodland.cpp -o woodland` and execute the resulting program.
+
+## Milestone 21 · Procedural hunter
+
+Rerun the material importer or Verify.ps1 to add the mantle, iron and copper materials. The hunter is assembled from 22 primitive parts, with procedural poses for idle, movement and airborne transitions. This is a motion prototype. It has no imported skeletal mesh, foot contact solver for slopes or combat animations. Check the limbs and cloak from both sides in Play.
+
+Run the standalone pose test with `g++ -std=c++17 Tests/Hunter.cpp -o hunter` and execute the resulting program.
