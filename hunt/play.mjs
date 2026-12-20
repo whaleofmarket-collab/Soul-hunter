@@ -2,11 +2,13 @@ import {gear,decode,buy,equip} from './forge.mjs';
 import {ledge} from './vault.mjs';
 import {rocks,rim} from './terrain.mjs';
 import {retry,create,update,step,look,nearest,distance,radius} from './world.mjs';
-import {renderer} from './render.mjs';
+import {boot} from './babylon.mjs';
+import {initTargets} from './targets.mjs';
 
 const $=q=>document.querySelector(q);
 let s=create(),active=false,vault=false,attack=false,reflect=false,dodge=false,last=0,clock=0,drag=null;
-const keys=new Set(),canvas=$('#scene'),map=$('#map').getContext('2d');
+let canvas=$('#scene');
+const keys=new Set(),map=$('#map').getContext('2d');
 const held=key=>Number(keys.has(key));
 let draw;
 const slot='soul-hunter.ember.v1',forge=$('#forge');
@@ -63,6 +65,7 @@ function failure(){
   menu('3D unavailable','This mode needs WebGL2. Check hardware acceleration or choose Bellbound or Classic below.','Reload');
 }
 function play(){
+  if($("#go").disabled)return;
   if(!draw){location.reload();return;}
   if(s.stage==='lost')s=retry(s);
   else if(s.stage==='won')s=create();
@@ -100,6 +103,7 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>keys.delete(e.code));
+function pointers(){
 canvas.onpointerdown=e=>{
   if(active){
     canvas.setPointerCapture(e.pointerId);
@@ -113,6 +117,7 @@ canvas.onpointermove=e=>{
   }
 };
 canvas.onlostpointercapture=()=>{drag=null;};
+}
 function hud(){
   $('#life').textContent=s.hp+' / '+s.maxHp+(s.ward?' ◈':'');
   $('#health').max=s.maxHp;$('#health').value=s.hp;
@@ -190,9 +195,13 @@ function frame(now){
   last=now;
   requestAnimationFrame(frame);
 }
-canvas.addEventListener('webglcontextlost',failure);
 try{
-  draw=renderer(canvas,()=>draw?.(s));
-  draw(s);hud();
+  const [result,targets]=await Promise.all([boot(canvas,s,()=>draw?.(s)),initTargets()]);
+  draw=result.draw;canvas=result.canvas;
+  $('#backend').textContent=result.label+' · '+targets;
+  canvas.addEventListener('webglcontextlost',failure);
+  pointers();draw(s);hud();
+  $('#go').textContent='Begin hunt →';
   requestAnimationFrame(frame);
 }catch(error){console.warn(error);failure();}
+finally{$('#go').disabled=false;}

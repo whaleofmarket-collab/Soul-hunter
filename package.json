@@ -1,0 +1,6 @@
+{
+  "name":"soul-hunter-web",
+  "private":true,
+  "scripts":{"start":"python -m http.server 8080 --bind 127.0.0.1"},
+  "dependencies":{"babylonjs":"9.40.0","babylonjs-loaders":"9.40.0"}
+}

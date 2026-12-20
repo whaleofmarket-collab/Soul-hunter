@@ -1,3 +1,4 @@
+import {closest} from './targets.mjs';
 import {beginVault,advanceVault} from './vault.mjs';
 import {clear,constrain,waypoint} from './terrain.mjs';
 export const step=1/60;
@@ -32,12 +33,12 @@ function hurt(s){
   if(!s.hp)s.stage='lost';
 }
 export function closestWolf(s){
-  return s.pack.reduce((a,b)=>!a||distance(s,b)<distance(s,a)?b:a,null);
+  return closest(s,s.pack);
 }
 function objective(s){
   if(s.pack.length)return closestWolf(s);
   if(s.gate)return s.gate;
-  return s.seals.reduce((a,b)=>distance(s,b)<distance(s,a)?b:a,s.seals[0]||s.boss);
+  return closest(s,s.seals)||s.boss;
 }
 export function nearest(s){
   const target=objective(s);

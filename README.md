@@ -1,5 +1,9 @@
 # Soul Hunter
 
+For the 3D web game, run `npm ci --ignore-scripts` in the repository root, then `npm start` (requires Python 3 on PATH). On Windows you can also use `py -m http.server 8080 --bind 127.0.0.1` after installing the dependencies. Open [the hunt](http://localhost:8080/hunt.html) and check the renderer on the title screen.
+
+Babylon.js tries WebGPU then WebGL2. Use [forced WebGL2](http://localhost:8080/hunt.html?renderer=webgl2) for driver issues or [Lite](http://localhost:8080/hunt.html?renderer=lite) for the original renderer. Without local packages the page tries pinned CDN scripts before Lite. Target selection uses Rust/WebAssembly when available and JavaScript otherwise.
+
 **Ember Rising · Web** runs at [localhost:8080/hunt.html](http://localhost:8080/hunt.html). Press B to open the Soul Forge. Wolves award 4 souls and the Keeper awards 12. Spend 4 then 8 per path to upgrade melee, health and dash recovery. Progress is local to this browser and origin. The Unreal project has its own campaign and save.
 
 See the [Unreal Engine terrain prototype](unreal/README.md) for editor setup and current limitations.

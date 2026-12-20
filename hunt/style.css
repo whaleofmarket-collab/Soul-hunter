@@ -39,3 +39,4 @@ dialog p{font-size:14px}
 @media(max-width:760px){section{width:min(90vw,420px)}.cover aside{background-position:63% center;background-image:linear-gradient(90deg,#020b10ed,#020b1077),url(../assets/ember-title.webp)}.cover h1{font-size:14vw}header,footer{font-size:11px;gap:5px}label{letter-spacing:0;font-size:10px}header button{padding:7px;font-size:11px}}
 @media(max-height:550px){.cover h1{font-size:min(7vw,11vh)}p{font-size:13px}#map{width:80px;height:80px}aside{padding-block:3vh}button{padding:8px 11px}}
 body:has(#forge[open]) aside{visibility:hidden}
+#backend{font:12px system-ui;color:#a6c4ca;margin-top:12px}
