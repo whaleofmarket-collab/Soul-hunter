@@ -447,3 +447,9 @@ Run node hunt/campaign.test.mjs for migration, save validation, modes and replay
 Graphics is available on title and pause screens. Auto starts Balanced and changes one tier after two consecutive one-second samples below 38 FPS or six above 56 FPS. Fixed modes disable adaptation. Performance uses 72% scale capped at 960 × 600, 24 motes and contact shadows. Balanced caps at 1440 × 900 with 72 motes. High uses up to 1.5× scale on high-density screens, capped at 2560 × 1440 with 120 motes. Babylon uses directional shadow maps on Balanced and High. Lite retains static scenery in its instance buffer between area changes.
 
 Settings use hunt.quality and hunt.stats separately from the campaign. Run node hunt/quality.test.mjs for thresholds, size caps and geometry checks. Chromium software checks exercised changing quality in pause, HUD resolution, unchanged campaign data and persisted settings. Dedicated GPU performance remains unmeasured.
+
+## Milestone 47 · Terrain and skies
+
+Babylon builds raised terrain beyond a 5.8 metre margin outside the playable boundaries. The combat floor remains level. Balanced and High add locally generated, cached 256 × 256 normal maps for stone courses, loam and ripples. Performance skips the maps. The sky has layered wisps and a distinct Shoal palette. Lite uses a separate Shoal texture and shader ripples. Reduced motion stops ripple drift.
+
+Run node hunt/landscape.test.mjs to check floor clearance, normal lengths and distant elevation. Chromium checks use seeded Court, Grove and Shoal states. Software rendering is useful for visual checks but does not measure dedicated GPU performance.

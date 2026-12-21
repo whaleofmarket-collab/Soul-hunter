@@ -21,11 +21,12 @@ out vec4 color;
 uniform sampler2D rock;
 uniform vec3 seals[3],pulse;
 uniform vec2 hunter,boss;
-uniform float shield,grove;
+uniform float shield,grove,tide;
 float ring(float r,float w){return 1.-smoothstep(w,w+.025,abs(r));}
 void main(){
   vec3 ray=normalize(forward+.59*(uv.x*aspect*right+uv.y*up));
   vec3 haze=mix(vec3(.105,.225,.258),vec3(.58,.195,.093),grove);
+  haze=mix(haze,vec3(.18,.48,.65),tide);
   float lunar=distance(ray,normalize(vec3(-.36,.27,-1.)));
   vec3 sky=mix(haze,vec3(.009,.032,.082),smoothstep(.0,.68,ray.y));
   sky+=vec3(.5,.8,.82)*(.4*exp(-lunar*7.)+1.-smoothstep(.062,.065,lunar));
@@ -43,10 +44,14 @@ void main(){
     vec3 detail=texture(rock,mat2(.8,.6,-.6,.8)*p*.42).rgb;
     floorColor=mix(detail,albedo,.25)*vec3(1.13,.97,.86)+vec3(.018,.012,.009);
   }
+  if(tide>.5){
+    float wave=sin(p.y*4.5+time+sin(p.x*1.6)+cos(p.y*1.3));
+    floorColor=albedo*vec3(.16,.42,.58)+vec3(.02,.08,.12)*smoothstep(.72,1.,wave);
+  }
   float d=distance(p,hunter);
   floorColor+=vec3(.06,.32,.28)*exp(-d*1.25);
   floorColor*=1.-.85*exp(-d*d*4.);
-  if(grove<.5)floorColor+=vec3(.44,.12,.02)*exp(-distance(p,boss)*.74);
+  if(grove+tide<.5)floorColor+=vec3(.44,.12,.02)*exp(-distance(p,boss)*.74);
   floorColor+=vec3(.19,.62,.56)*((1.-grove)*(ring(r-12.,.028)+.38*ring(r-11.79,.018))+shield*ring(d-1.4,.04));
   for(int i=0;i<3;i++){
     float a=distance(p,seals[i].xy);
@@ -101,7 +106,7 @@ function program(gl,vertex,fragment){
   }
   gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-  const names=['eye','forward','right','up','aspect','time','hunter','boss','shield','grove','pulse','seals[0]'];
+  const names=['eye','forward','right','up','aspect','time','hunter','boss','shield','grove','tide','pulse','seals[0]'];
   return {p,...Object.fromEntries(names.map(k=>[k,gl.getUniformLocation(p,k)]))};
 }
 
@@ -128,6 +133,7 @@ export function renderer(canvas,onReady){
   }
   const courtFloor=surface('mountain_rock.jpg',false);
   const groveFloor=surface('ember_loam.jpg',true);
+  const tideFloor=surface('plains_ground.jpg',true);
   const geometry=[];
   const point=(i,z)=>[Math.cos(i*Math.PI/5),Math.sin(i*Math.PI/5),z];
   for(let i=0;i<10;i++){
@@ -158,12 +164,13 @@ export function renderer(canvas,onReady){
     function use(p){
       gl.useProgram(p.p);
       gl.uniform3fv(p.eye,eye);gl.uniform3fv(p.forward,f);gl.uniform3fv(p.right,r);gl.uniform3fv(p.up,u);
-      gl.uniform1f(p.aspect,width/height);gl.uniform1f(p.time,s.t);
+      gl.uniform1f(p.aspect,width/height);gl.uniform1f(p.time,s.reducedMotion?0:s.t);
     }
     use(sky);
-    gl.bindTexture(gl.TEXTURE_2D,s.grove?groveFloor:courtFloor);
+    gl.bindTexture(gl.TEXTURE_2D,s.tide?tideFloor:s.grove?groveFloor:courtFloor);
     const b=s.boss,p=s.pulses[0];
     gl.uniform2f(sky.hunter,s.x,s.z);gl.uniform2f(sky.boss,b.x,b.z);
+    gl.uniform1f(sky.tide,s.tide?1:0);
     gl.uniform1f(sky.grove,s.grove?1:0);
     gl.uniform1f(sky.shield,s.guard?1:0);
     gl.uniform3f(sky.pulse,p?.x||0,p?.z||0,p?p.time/1.1:0);

@@ -1,3 +1,4 @@
+import {landscape} from './landscape.mjs';
 import {graphics} from './quality.mjs';
 import {armor} from './plate.mjs';
 import {membranes} from './wings.mjs';
@@ -85,7 +86,7 @@ async function makeScene(B,engine,canvas,initial){
   sun.intensity=2.1;
   const light=new B.PointLight('Lantern',new B.Vector3(0,2,0),scene);
   light.diffuse=new B.Color3(.45,.94,1);light.intensity=5;light.range=6;
-  const ground=B.MeshBuilder.CreateGround('Floor',{width:96,height:96},scene);
+  const ground=B.MeshBuilder.CreateGround('Floor',{width:96,height:96,subdivisions:80,updatable:true},scene);
   const floors=['mountain_rock','ember_loam','plains_ground'].map((file,i)=>{
     const mat=new B.PBRMaterial(file,scene);
     mat.metallic=[.18,0,.32][i];mat.roughness=[.55,.93,.29][i];
@@ -96,6 +97,7 @@ async function makeScene(B,engine,canvas,initial){
     mat.albedoColor=i===2?new B.Color3(.26,.65,.92):i?new B.Color3(.72,.54,.42):new B.Color3(.29,.44,.55);
     return mat;
   });
+  const terrain=landscape(B,scene,ground,floors);
   const moon=B.MeshBuilder.CreateSphere('Moon',{diameter:7},scene);
   moon.position.set(-19,15,-52);
   const glow=new B.StandardMaterial('Pearl',scene);
@@ -151,6 +153,7 @@ async function makeScene(B,engine,canvas,initial){
       scene.clearColor=B.Color4.FromColor3(scene.fogColor);
       sun.diffuse=tide?new B.Color3(.42,.82,1):grove?new B.Color3(1,.65,.39):new B.Color3(.85,.94,1);
     }
+    terrain(tide?2:Number(grove),graphics.level.shadows,s.reducedMotion?0:s.t);
     actors(data,base,count);
     fins(s);
     lighting(s);

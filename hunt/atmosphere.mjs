@@ -30,14 +30,30 @@ export function atmosphere(B,scene,sun,ground,moon){
   hearth.range=8;
   let previous;
   return s=>{
-    if(previous!==s.grove){
-      previous=s.grove;
+    const area=s.tide?2:Number(s.grove);
+    if(previous!==area){
+      previous=area;
       const ctx=texture.getContext();
-      const colors=s.grove?['#ffb055','#c44528','#532038','#130f27']:['#609eb2','#245574','#102245','#060a21'];
+      const colors=s.tide?['#87d8e6','#44789d','#473466','#131538']:s.grove?['#ffb055','#c44528','#532038','#130f27']:['#609eb2','#245574','#102245','#060a21'];
       const gradient=ctx.createLinearGradient(0,256,0,0);
       [0,.16,.4,1].forEach((stop,i)=>gradient.addColorStop(stop,colors[i]));
       ctx.fillStyle=gradient;
       ctx.fillRect(0,0,1024,512);
+      // Paint overlapping wisps once per area, wrapping the sky seam.
+      for(let i=0;i<140;i++){
+        const x=(i*467.73)%1024,y=198+23*Math.sin(x*.014)+16*Math.cos(i*23);
+        const width=34+26*Math.cos(i*17);
+        ctx.save();
+        ctx.scale(1,.17);
+        for(const offset of [-1024,0,1024]){
+          const cloud=ctx.createRadialGradient(x+offset,y/.17,0,x+offset,y/.17,width);
+          cloud.addColorStop(0,s.grove?'#ffcd8835':s.tide?'#9dfafc48':'#9cd9ff30');
+          cloud.addColorStop(1,'#ffffff00');
+          ctx.fillStyle=cloud;
+          ctx.fillRect(x+offset-width,y/.17-width,width*2,width*2);
+        }
+        ctx.restore();
+      }
       ctx.fillStyle='#ffedbd';
       for(let i=0;i<650;i++){
         const x=(i*617.35)%1024,y=12+(i*91.754)%211;
@@ -49,7 +65,7 @@ export function atmosphere(B,scene,sun,ground,moon){
       moon.material.emissiveColor=s.grove?new B.Color3(1,.64,.27):new B.Color3(1,.96,.8);
     }
     const p=s.grove?s.shrine:s.boss;
-    hearth.diffuse.set(s.grove?.6:1,.22,s.grove?1:.045);
+    hearth.diffuse.set(s.tide?.12:s.grove?.6:1,s.tide?.86:.22,s.grove||s.tide?1:.045);
     hearth.intensity=p?(s.rift?28:10)+1.2*Math.sin(s.t*6):0;
     if(p)hearth.position.set(p.x,2,p.z);
   };
