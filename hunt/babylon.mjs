@@ -1,3 +1,4 @@
+import {surfaces} from './surfaces.mjs';
 import {courtModels} from './keeper.mjs';
 import {wolves} from './wolf.mjs';
 import {landscape} from './landscape.mjs';
@@ -127,7 +128,9 @@ async function makeScene(B,engine,canvas,initial){
   const fit=armor(B,scene);
   const beasts=wolves(B,scene),fins=membranes(B,scene),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
   const lighting=atmosphere(B,scene,sun,ground,moon);
-  const models=await courtModels(B,scene),build=geometry(true,models);
+  const materials=surfaces(B,scene);
+  materials.bind(floors[0],'mountain_rock');
+  const models=await courtModels(B,scene,materials),build=geometry(true,models);
   let grove=null,tide=false,spirit;
   if(B.SceneLoader.IsPluginForExtensionAvailable('.gltf')){
     try{
@@ -156,6 +159,7 @@ async function makeScene(B,engine,canvas,initial){
       scene.clearColor=B.Color4.FromColor3(scene.fogColor);
       sun.diffuse=tide?new B.Color3(.42,.82,1):grove?new B.Color3(1,.65,.39):new B.Color3(.85,.94,1);
     }
+    materials.update(graphics.level.shadows);
     terrain(tide?2:Number(grove),graphics.level.shadows,s.reducedMotion?0:s.t);
     actors(data,base,count);
     fins(s);

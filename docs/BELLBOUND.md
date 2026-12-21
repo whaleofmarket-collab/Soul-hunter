@@ -488,3 +488,13 @@ Ember Rising uses a 19-joint Hunter in Babylon.js. Press P and select Run, Strik
 The eight-second action in art/hunter.blend contains marked ranges for breathing, running, both cuts, guarding, dashing, vaulting, recoil and cleaving. The three cape joints use blended vertex weights and authored motion. The game samples the action from the simulation clock. The sword passes through the centerline at 40 percent of a normal or return strike. Combat reach and hit detection remain defined by hunt/world.mjs.
 
 Open the editable scene with Blender 4.3, keeping assets/textures alongside art in the repository. Running `blender -b -t 2 -P art/hunter.py` from the root overwrites art/hunter.blend and assets/hunter.glb. Save manual changes separately. The shared mesh helpers are in art/atelier.py. Run `node hunt/hunter.test.mjs` to verify the rig, UV sets, action duration, state timing and fallback.
+
+## Milestone 53 · Armor, brocade and masonry
+
+![Warden with baked contact shading and material maps](warden-materials.jpg)
+
+The Blender exporters in art/atelier.py cast 48 short hemisphere rays at each vertex to estimate ambient occlusion in the rest pose. The runtime reads the resulting vertex colors from hunter.glb, keeper.glb and reliquary.glb. This baked shading stays fixed during animation. Rebuild with the Hunter and Keeper scripts described above.
+
+Run `node art/surfaces.mjs` with ImageMagick convert available to rebuild six 512 × 512 WebP textures. Local contrast in the steel, cloth and stone images estimates surface relief. The packed RGB channels store occlusion, roughness and metalness respectively. These are artistic estimates. The Court floor and arches use the same stone data with distinct UV scales.
+
+Balanced and High enable these maps. Performance skips the requests when selected at startup. Changing quality reuses cached textures. A missing pair falls back to the original material. Lite retains its separate renderer. Run `node hunt/surfaces.test.mjs` for vertex tint, opacity, map reuse, partial load and quality-switch checks.

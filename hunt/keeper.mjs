@@ -10,7 +10,7 @@ export function keeperTime(s){
   return s.reducedMotion?0:s.t%2;
 }
 
-export async function courtModels(B,scene){
+export async function courtModels(B,scene,materials){
   if(!B.SceneLoader.IsPluginForExtensionAvailable('.glb'))return {};
   const models={};
   const metal=new B.Texture('assets/textures/damask.jpg',scene);
@@ -26,16 +26,19 @@ export async function courtModels(B,scene){
       if(m?.name==='Damascene'){
         m.albedoTexture=metal;
         m.albedoColor.set(1.7,1.8,2);
+        materials.bind(m,'damask');
       }
       if(m?.name==='Thistle brocade'){
         m.albedoTexture=new B.Texture('assets/textures/thistle.jpg',scene,false,false);
         m.albedoColor.set(1.6,1.3,1.35);
         m.backFaceCulling=false;
         m.twoSidedLighting=true;
+        materials.bind(m,'thistle');
       }
       if(m?.name==='Basalt'){
         m.albedoTexture=rock;
         m.albedoColor.set(.64,.82,.98);
+        materials.bind(m,'mountain_rock');
       }
     }
     return {root, ...result};

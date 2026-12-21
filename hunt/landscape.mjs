@@ -72,7 +72,7 @@ export function landscape(B,scene,ground,floors){
       ground.updateVerticesData('color',colors);
     }
     const mat=floors[area];
-    if(previous!==detail||last!==area){
+    if(area!==0 && (previous!==detail||last!==area)){
       if(detail && !maps[area]){
         const tex=B.RawTexture.CreateRGBATexture(reliefMap(area),256,256,scene,true,false);
         tex.wrapU=tex.wrapV=B.Texture.WRAP_ADDRESSMODE;
@@ -81,8 +81,8 @@ export function landscape(B,scene,ground,floors){
         maps[area]=tex;
       }
       mat.bumpTexture=detail?maps[area]:null;
-      previous=detail;last=area;
     }
+    previous=detail;last=area;
     if(area===2 && detail){
       maps[area].vOffset=.036*t;
       maps[area].uOffset=.035*Math.sin(t*.6);

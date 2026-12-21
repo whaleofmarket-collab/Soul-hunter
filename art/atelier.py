@@ -91,9 +91,43 @@ def finish(name):
 def center(m,b,rows,**kw):
     shell(m,b,[(z,0,0,w,d,*tail) for z,w,d,*tail in rows],**kw)
 
+def occlusion(mesh,radius):
+    """Cosine-weighted short rays in rest space. Encoded as linear vertex tint."""
+    from mathutils.bvhtree import BVHTree
+    from math import sqrt
+    mesh.update()
+    tree=BVHTree.FromPolygons([v.co for v in mesh.vertices],
+                              [list(p.vertices) for p in mesh.polygons])
+    layer=mesh.color_attributes.new(name='Cavity',type='BYTE_COLOR',domain='POINT')
+    rays=[]
+    for i in range(48):
+        t=(i+.5)/48
+        a=i*2.39996323
+        rays.append((sqrt(t)*cos(a),sqrt(t)*sin(a),sqrt(1-t)))
+    for v in mesh.vertices:
+        normal=v.normal.copy()
+        if normal.length_squared<.5:
+            layer.data[v.index].color=(1,1,1,1)
+            continue
+        origin=v.co+normal*(radius*.018)
+        u=normal.orthogonal().normalized()
+        w=normal.cross(u)
+        blocked=0
+        for x,y,z in rays:
+            distance=tree.ray_cast(origin,u*x+w*y+normal*z,radius)[3]
+            if distance is not None:
+                blocked+=(1-distance/radius)**2
+        tint=1-.76*blocked/len(rays)
+        layer.data[v.index].color=(tint,tint,tint,1)
+    return layer
+
 def export(name,objects):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects:
         obj.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(out/(name+'.glb')),use_selection=True,
+    radius={'hunter':.126,'keeper':.22,'reliquary':1.32}[name]
+    layers=[(o.data,occlusion(o.data,radius)) for o in objects if o.type=='MESH']
+    bpy.ops.export_scene.gltf(export_vertex_color='ACTIVE',filepath=str(out/(name+'.glb')),use_selection=True,
                               export_format='GLB',export_frame_step=2,export_yup=True)
+    for mesh,layer in layers:
+        mesh.color_attributes.remove(layer)
