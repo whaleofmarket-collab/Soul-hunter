@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body{margin:0;color:#fff4db;background:linear-gradient(#060d10a8,#050a0df7),url(assets/art/world_woods.jpg) center/cover fixed #070e10;font:16px/1.5 system-ui}
+main{width:min(1120px,93%);min-height:100svh;margin:auto;padding:4vh 0 6vh;display:grid;align-content:center;gap:4vh}
+header{text-align:center;text-transform:uppercase}
+.crest{display:flex;align-items:center;justify-content:center;gap:14px;color:#edce8f;font-size:23px}
+.crest:before,.crest:after{content:"";width:105px;height:1px;background:linear-gradient(90deg,transparent,#c69c58)}
+.crest:after{transform:rotate(180deg)}
+h1,h2{font:normal clamp(34px,5.4vw,74px)/1.15 Georgia,serif;margin:0;text-shadow:0 3px 20px #000}
+h1{letter-spacing:.11em;padding-left:.11em}
+header p,small,strong{font:650 12px/1.4 system-ui;text-transform:uppercase;letter-spacing:.18em;color:var(--accent,#e4c389)}
+header p{margin:12px 0 0;letter-spacing:.3em}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,26px)}
+a{--accent:#ffc383;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;color:inherit;text-decoration:none;background:#091215;border:1px solid #c8b99266;border-radius:8px;box-shadow:0 12px 32px #0007;padding:clamp(17px,2vw,28px);padding-top:clamp(155px,32vh,360px)}
+a:nth-child(2){--accent:#b4d6ff}
+a:last-child{--accent:#98ead5}
+img,a:before{position:absolute;inset:0;width:100%;height:62%;z-index:-3;object-fit:cover;object-position:77% center}
+a:nth-child(2) img{object-position:center}
+svg{position:absolute;top:0;width:68%;left:16%;height:47%;z-index:-2;filter:drop-shadow(3px 8px 8px #0009)}
+a:before{content:"";background:linear-gradient(transparent 35%,#091215 99%);z-index:-1}
+h2{font-size:clamp(25px,2.85vw,38px);margin-top:7px}
+a p{font-size:15px;color:#d1d9d7;flex:1;margin:12px 0 20px}
+span{color:#acbcbd;font-size:13px}
+strong{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:12px;border:1px solid;border-radius:4px;letter-spacing:.08em}
+strong:after{content:"→";font:20px/1 Georgia}
+a:hover,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+a:hover strong,a:focus-visible strong{background:var(--accent);color:#091215}
+@media(max-width:760px){
+  main{max-width:480px}
+  nav{grid-template-columns:1fr;gap:20px}
+  a{padding-top:145px}
+  a p{margin:7px 0 12px}
+  svg{width:50%;left:25%}
+}

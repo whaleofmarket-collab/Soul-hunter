@@ -465,3 +465,7 @@ Babylon uses procedural skinned meshes with 18 joints per wolf. The combat clock
 Inside a wolf's bite circle, tap Space when the ring thickens and turns blue and the Parry now prompt appears. A successful guard preserves a ward, earns one Focus up to the cap of three, and stuns the wolf for two seconds. It also cancels the Cinder Alpha's howl. Press J to counter. Leaving the circle avoids damage without earning Focus.
 
 The blue cue uses the equipped difficulty's reflection window, capped by the 0.46 second leap. Run node hunt/parry.test.mjs for timing, missed bites, cooldowns and rewards across both wolves and all difficulties.
+
+## Milestone 50 · Game selection
+
+The server root and index.html open the game menu. Use arrows and Enter, Tab and Enter, or select a card directly. Ember Rising opens hunt.html, Bellbound opens bell.html, and Soul Harvest opens classic.html. Each game's title screen links back to All games. Bellbound's 3D preview remains in Bellbound. The Classic diagnostics load classic.html directly. Legacy targeting query links still forward to Classic.

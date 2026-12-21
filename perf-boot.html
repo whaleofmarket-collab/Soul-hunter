@@ -32,7 +32,7 @@
 <body>
 
 <h1>Startup investigation — where the seconds go</h1>
-<p>Order 011, diagnostic only. This page never touches the game: it fetches <code>index.html</code>
+<p>Order 011, diagnostic only. This page never touches the game: it fetches <code>classic.html</code>
 as text, loads the game's own scripts into a fresh iframe itself, and times each phase of the boot
 sequence the way <code>main.js</code> runs it. It changes no game file and nothing references it.</p>
 
@@ -125,7 +125,7 @@ sequence the way <code>main.js</code> runs it. It changes no game file and nothi
 
   async function bootOnce(cold, run) {
     var t0 = now();
-    var res = await fetch('index.html?boot=' + run + (cold ? '&cold=' + run : ''),
+    var res = await fetch('classic.html?boot=' + run + (cold ? '&cold=' + run : ''),
       cold ? { cache: 'reload' } : { cache: 'default' });
     var status = res.status;
     var html = await res.text();
@@ -254,7 +254,7 @@ sequence the way <code>main.js</code> runs it. It changes no game file and nothi
     out.push('environment: ' + navigator.userAgent);
     out.push('CPU threads: ' + (navigator.hardwareConcurrency || 'unknown') +
       ' · device memory: ' + (navigator.deviceMemory || 'not exposed'));
-    out.push('method: index.html fetched as text, its scripts stripped, its DOM written into a');
+    out.push('method: classic.html fetched as text, its scripts stripped, its DOM written into a');
     out.push('fresh iframe; then the 14 scripts injected in main.js order and each phase timed.');
     out.push('this reproduces the boot sequence beside the game; it is not the running game, and');
     out.push('the production files are untouched.');
@@ -299,7 +299,7 @@ sequence the way <code>main.js</code> runs it. It changes no game file and nothi
         ' runs, median of each phase'];
       out.push('| phase | ms |');
       out.push('| --- | --- |');
-      out.push('| index.html (network + text) | ' + f(med(html), 0) + ' |');
+      out.push('| classic.html (network + text) | ' + f(med(html), 0) + ' |');
       out.push('| all 14 scripts (fetch + parse + run) | ' + f(med(scripts), 1) + ' |');
       for (var key in phases) {
         out.push('| ' + key + ' | ' + f(med(phases[key]), 3) + ' |');

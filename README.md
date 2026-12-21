@@ -1,5 +1,7 @@
 # Soul Hunter
 
+Open [the game menu](http://localhost:8080/) after starting the server. Choose Ember Rising, Bellbound or Soul Harvest. Each title screen has an All games link.
+
 For the 3D web game, run `npm ci --ignore-scripts` in the repository root, then `npm start` (requires Python 3 on PATH). On Windows you can also use `py -m http.server 8080 --bind 127.0.0.1` after installing the dependencies. Open [the hunt](http://localhost:8080/hunt.html) and check the renderer on the title screen.
 
 Open **Graphics** on the title or pause screen to select Auto, Performance, Balanced or High and show FPS. Auto starts at Balanced, scales down after two slow sampling windows and scales up after six fast windows. Performance lowers resolution and particles and disables Babylon shadow maps. High allows up to 2560 × 1440. Preferences are stored separately from your campaign.
@@ -12,7 +14,7 @@ See the [Unreal Engine terrain prototype](unreal/README.md) for editor setup and
 
 ## The Sunken Court · PC preview
 
-Run `py -m http.server 8080` on Windows or `python3 -m http.server 8080` from the repository root. Open [the third-person encounter](http://localhost:8080/hunt.html) or the server root and select **Begin hunt**. Requires WebGL2 and a keyboard.
+Run `py -m http.server 8080` on Windows or `python3 -m http.server 8080` from the repository root. Open [the third-person encounter](http://localhost:8080/hunt.html) or choose Ember Rising at the server root, then select **Begin hunt**. Requires WebGL2 and a keyboard.
 
 Use WASD to move, drag or use arrows to look, and press F to face the active target. Walk through three seals. After the first, face the Ash Wolf with F. Tap J to strike within 2.45 metres or dash out of its leap and counterattack. Enter the cyan gate to Ember Grove. Face a nearby amber-banded stone and press E to vault it. Vault and dash share a cooldown. Follow the white minimap waypoint and press F again at turns to navigate around stones. Interrupt the Cinder Alpha’s howl with J or escape the gold ring. Defeat the Alpha and Thorn Oracle, collect two seals and return through the northern gate. The optional violet shrine grants a one-hit shield that lasts until struck or the run ends. Tap Space just before each orb hits to send it back. A cyan ring gives you 1.65 seconds to land one bonus strike on the Keeper. Shift dashes out of marked ground. Escape pauses.
 
@@ -22,7 +24,7 @@ After the Keeper falls, follow the cyan gate to Glass Shoal. Sidestep the Glass 
 
 Select Story, Hunter or Eclipse on the title screen. Each has a separate local checkpoint and tracks clears and fewest deaths. Story gives two extra health and a 0.50-second guard. Hunter uses five base health and a 0.34-second guard. Eclipse starts at three health with a 0.24-second guard. Souls and Forge upgrades are shared. Reload in the same browser and origin to continue from Ember Grove, the Keeper, Glass Shoal or the Tide Crown with full health and the entry shield state. Mid-fight positions and Focus reset. Winning starts the next run at Sunken Court.
 
-The menu also links to [Bellbound](http://localhost:8080/bell.html) and [Classic](http://localhost:8080/index.html) with touch controls.
+The menu also links to [Bellbound](http://localhost:8080/bell.html) and [Classic](http://localhost:8080/classic.html) with touch controls.
 
 ## Soul Harvest · Classic
 
@@ -36,7 +38,7 @@ game is plain files served as they are.
 
 ## Play
 
-Open `index.html` (or press **Run** in the app).
+Open `classic.html` (or press **Run** in the app).
 
 - **Left thumb** — walk. A floating stick appears wherever you touch.
 - **Right thumb** — aim and fire, up and down as well as along the ground. If you never touch it, the
@@ -96,7 +98,7 @@ for double souls.
 ## Files
 
 ```
-index.html        canvas, HUD markup, every screen
+classic.html        canvas, HUD markup, every screen
 style.css         mobile-first layout, safe-area aware
 src/util.js       math, colour, storage, cached glow sprites
 src/audio.js      WebAudio synth for every sound
@@ -245,4 +247,4 @@ dripping single drops from the wound while it bleeds out.
 
 ## Rust preview
 
-Serve the project over HTTP and open [the targeting preview](./index.html?targeting=rust). See [engine notes](engine/README.md) for build and test commands.
+Serve the project over HTTP and open [the targeting preview](./classic.html?targeting=rust). See [engine notes](engine/README.md) for build and test commands.
