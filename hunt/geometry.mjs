@@ -1,4 +1,4 @@
-import {howlRing} from './pack.mjs';
+import {biteRadius,canParry,howlRing} from './pack.mjs';
 import {drawArts} from './arts.mjs';
 import {rayModel,crown} from './tide.mjs';
 import {sparks} from './impact.mjs';
@@ -177,8 +177,9 @@ export function geometry(detailed=false){
       if(!detailed)figure({...s,beast:w},'predator',w.x,w.z,w.heading,w.kind==='alpha'?.027:.023);
       if(w.state==='howl')howlRing(w,segment);
       if(w.state==='warn'||w.state==='leap'){
-        const mark=i=>[w.tx+1.35*Math.cos(i*Math.PI/16),.06,w.tz+1.35*Math.sin(i*Math.PI/16)];
-        for(let i=0;i<32;i++)segment(mark(i),mark(i+1),.048,.048,red);
+        const ready=canParry(s,w) || (w.state==='leap' && s.guard>=w.time);
+        const mark=i=>[w.tx+biteRadius*Math.cos(i*Math.PI/16),.06,w.tz+biteRadius*Math.sin(i*Math.PI/16)];
+        for(let i=0;i<32;i++)segment(mark(i),mark(i+1),ready?.09:.048,.048,ready?[.15,1.15,2]:red);
       }
     }
     if(s.tide && b.hp)crown(s,segment,orb,ring);

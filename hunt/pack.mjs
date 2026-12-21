@@ -26,10 +26,22 @@ export function flank(s,w,dt){
   return true;
 }
 
+export const biteRadius=1.35;
+export const guardDuration=s=>s.guardWindow??.34;
+export function canParry(s,w){
+  return w.state==='leap' && w.time<=guardDuration(s) && !s.cooldown && !s.dash && s.lift<=.7;
+}
 export function packCue(s){
+  const wolf=s.pack.find(w=>w.kind!=='ray' && w.kind!=='oracle' && ['warn','leap'].includes(w.state));
+  if(wolf){
+    if(Math.hypot(s.x-wolf.tx,s.z-wolf.tz)>=biteRadius)return '';
+    if(canParry(s,wolf))return 'Space · Parry now';
+    if(s.guard>=wolf.time && wolf.state==='leap')return 'Guard raised';
+    return s.cooldown?'Leave the bite circle':'Dodge or press Space when the ring turns blue';
+  }
   const alpha=s.pack.find(w=>w.kind==='alpha');
   if(alpha?.state==='howl')return 'Cinder Alpha · Interrupt with J or leave the gold ring';
-  if(alpha?.state==='warn')return 'Cinder Alpha · Dodge the leap or strike now';
+  if(s.parry>0)return 'Bite parried · J to counter';
   return '';
 }
 

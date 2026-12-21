@@ -459,3 +459,9 @@ Run node hunt/landscape.test.mjs to check floor clearance, normal lengths and di
 Press P at the title or select View models. Cycle from the Warden to the Ash Wolf and Cinder Alpha. Drag or use the arrow keys to rotate. Trot and Stand switch the wolf gait when reduced motion is off. Escape returns to the menu.
 
 Babylon uses procedural skinned meshes with 18 joints per wolf. The combat clock drives the stride, crouch, leap, jaw and tail. Lite retains segmented creatures. Attack timing and damage are unchanged. Run node hunt/wolf.test.mjs to check skin weights, joint hierarchy, paw lift and jaw movement.
+
+## Milestone 49 · Bite parry
+
+Inside a wolf's bite circle, tap Space when the ring thickens and turns blue and the Parry now prompt appears. A successful guard preserves a ward, earns one Focus up to the cap of three, and stuns the wolf for two seconds. It also cancels the Cinder Alpha's howl. Press J to counter. Leaving the circle avoids damage without earning Focus.
+
+The blue cue uses the equipped difficulty's reflection window, capped by the 0.46 second leap. Run node hunt/parry.test.mjs for timing, missed bites, cooldowns and rewards across both wolves and all difficulties.

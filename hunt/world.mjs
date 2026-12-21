@@ -1,4 +1,4 @@
-import {flank,howlRadius,howlTime} from './pack.mjs';
+import {biteRadius,guardDuration,flank,howlRadius,howlTime} from './pack.mjs';
 import {gainFocus,mend} from './arts.mjs';
 import {enterTide,rayTurn,tideTurn} from './tide.mjs';
 import {impact,advanceEffects,boom} from './impact.mjs';
@@ -12,7 +12,7 @@ export const radius=12;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
-    stage:'seals',focusPoints:0,artRank:0,mending:0,cleave:false,impacts:[],pull:0,t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
+    stage:'seals',parry:0,focusPoints:0,artRank:0,mending:0,cleave:false,impacts:[],pull:0,t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
     checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,chain:0,reverse:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
@@ -115,7 +115,16 @@ function enemyTurn(s,w){
     w.z+=(w.tz+offset*Math.cos(w.heading)-w.z)*k;
     if(!w.time){
       // The marked circle is the bite zone. Keep the body behind the jaws.
-      if(Math.hypot(s.x-w.tx,s.z-w.tz)<1.35 && (!s.grove||clear(w,s)))hurt(s);
+      if(Math.hypot(s.x-w.tx,s.z-w.tz)<biteRadius && (!s.grove||clear(w,s))){
+        if(s.guard && !s.dash && s.lift<=.7){
+          w.state='stun';w.time=2;
+          s.guard=0;s.parry=.75;
+          gainFocus(s);
+          impact(s,w,'reflect');
+          return;
+        }
+        hurt(s);
+      }
       if(w.kind==='alpha'){
         w.state='howl';w.time=howlTime;
       }else {w.state='stun';w.time=1.25;}
@@ -210,7 +219,7 @@ export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
   s.t+=step;
   advanceEffects(s,step);
-  for(const k of ['mending','chain','guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
+  for(const k of ['parry','mending','chain','guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
   if(s.echo && (s.echo.time-=step)<=0)s.echo=null;
   if(input.mend)mend(s);
   if(input.vault)beginVault(s);
@@ -225,7 +234,7 @@ export function update(s,input){
   const forward=input.forward||0,side=input.side||0;
   const length=Math.hypot(forward,side);
   const a=s.yaw+Math.atan2(side,forward);
-  if(input.reflect && !s.cooldown){s.guard=s.guardWindow??.34;s.cooldown=.82;}
+  if(input.reflect && !s.cooldown){s.guard=guardDuration(s);s.cooldown=.82;}
   if(input.dodge && !s.rest){
     s.dx=Math.sin(a);s.dz=-Math.cos(a);
     s.dash=.16;s.rest=s.dashDelay;
