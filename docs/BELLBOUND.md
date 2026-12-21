@@ -469,3 +469,11 @@ The blue cue uses the equipped difficulty's reflection window, capped by the 0.4
 ## Milestone 50 · Game selection
 
 The server root and index.html open the game menu. Use arrows and Enter, Tab and Enter, or select a card directly. Ember Rising opens hunt.html, Bellbound opens bell.html, and Soul Harvest opens classic.html. Each game's title screen links back to All games. Bellbound's 3D preview remains in Bellbound. The Classic diagnostics load classic.html directly. Legacy targeting query links still forward to Classic.
+
+## Milestone 51 · The Keeper and the reliquary
+
+![The Keeper invoking the seal in the Babylon.js viewer](keeper-cast.jpg)
+
+Open Ember Rising with WebGPU or WebGL2. Press P, cycle to Bell Keeper, then choose Cast. Reduced motion keeps the viewer still. The Sunken Court uses 24 instances of a Blender-built arch and belfry. The Keeper has a seven-bone armature and keyframed plate armor. Idle occupies the first two seconds, invocation the third, recovery the fourth. The gameplay clock drives the clip, including the release frame. Lite keeps the earlier procedural versions. Missing GLBs fall back independently.
+
+Open art/keeper.blend in Blender 4.3 with the adjacent assets directory intact. The editable file references the damask and stone images. The two GLBs share textures assigned by hunt/keeper.mjs. Running `blender -b -t 2 -P art/keeper.py` from the repository root regenerates both GLBs and overwrites the editable scene, so save manual edits separately. Run `node hunt/keeper.test.mjs` to check the skin, UV sets, animation duration, cast timing and fallback geometry.

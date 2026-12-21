@@ -8,7 +8,7 @@ import {warden} from './warden.mjs';
 import {rim,rocks} from './terrain.mjs';
 import {buildBones} from '../bell/hunter.mjs';
 
-export function geometry(detailed=false){
+export function geometry(detailed=false,models={}){
   const data=new Float32Array(1800*12),bones=new Float32Array(64*12);
   let count=0;
   function segment(a,b,r,t,color,width=1){
@@ -24,6 +24,7 @@ export function geometry(detailed=false){
     const angle=(i+.5)*Math.PI/12;
     const pos=y=>polar(angle,18,y);
     const h=i%5===0?3.5:7;
+    if(models.arch)continue;
     segment(pos(0),pos(h),.73,.54,stone);
     for(const y of [.12,.65,h-.6,h-.25])segment(pos(y),pos(y+.23),.92,.92,slate);
     segment(pos(h-1),pos(h-.91),.69,.69,brass);
@@ -185,7 +186,7 @@ export function geometry(detailed=false){
     if(s.tide && b.hp)crown(s,segment,orb,ring);
     else if(!s.grove && b.hp){
       const angle=Math.atan2(s.x-b.x,b.z-s.z);
-      figure(s,'keeper',b.x,b.z,angle,.022);
+      if(!models.keeper)figure(s,'keeper',b.x,b.z,angle,.022);
       if(b.hp<=2){
         const n=b.hp===2?6:12;
         for(let i=0;i<n;i++){
@@ -195,8 +196,8 @@ export function geometry(detailed=false){
         }
       }
       if(b.open)ring(b.x,2,b.z,1.9,angle,cyan);
-      if(s.stage==='seals')ring(b.x,2.1,b.z,2.2,angle,amber);
-      else if(b.timer<.85 && (b.hp>2||b.action%2===0))orb(b.x,1.2,b.z,.4-b.timer*.35,red);
+      if(!s.portrait && s.stage==='seals')ring(b.x,2.1,b.z,2.2,angle,amber);
+      else if(!s.portrait && b.timer<.85 && (b.hp>2||b.action%2===0))orb(b.x,1.2,b.z,.4-b.timer*.35,red);
     }
     // The broken seal rises and disperses during the two boss entrances.
     if(s.entrance!=null && s.entrance<.75){

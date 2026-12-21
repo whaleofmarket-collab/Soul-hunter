@@ -1,3 +1,4 @@
+import {courtModels} from './keeper.mjs';
 import {wolves} from './wolf.mjs';
 import {landscape} from './landscape.mjs';
 import {graphics} from './quality.mjs';
@@ -124,8 +125,9 @@ async function makeScene(B,engine,canvas,initial){
     return disc;
   });
   const fit=armor(B,scene);
-  const beasts=wolves(B,scene),fins=membranes(B,scene),build=geometry(true),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
+  const beasts=wolves(B,scene),fins=membranes(B,scene),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
   const lighting=atmosphere(B,scene,sun,ground,moon);
+  const models=await courtModels(B,scene),build=geometry(true,models);
   let grove=null,tide=false,spirit;
   if(B.SceneLoader.IsPluginForExtensionAvailable('.gltf')){
     try{
@@ -158,6 +160,8 @@ async function makeScene(B,engine,canvas,initial){
     actors(data,base,count);
     fins(s);
     beasts(s);
+    models.keeper?.(s);
+    models.arch?.(s);
     lighting(s);
     if(spirit)spirit.setEnabled(!s.portrait);
     if(spirit)spirit.position.set(s.x-.72*Math.cos(s.heading),1.85+s.lift+.09*Math.sin(s.t*3),s.z-.72*Math.sin(s.heading));

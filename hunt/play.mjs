@@ -132,22 +132,30 @@ function inspect(){
   $('#leave').focus();
 }
 function model(index){
-  const names=['The Warden','Ash Wolf','Cinder Alpha'];
+  const names=['The Warden','Ash Wolf','Cinder Alpha','Bell Keeper'];
   portrait.previewBeast=index;
-  portrait.pack=index?[{x:0,z:0,heading:0,kind:index===2?'alpha':'wolf',state:'wait',time:0}]:[];
-  portrait.zoom=index?3.25:1.04;
-  portrait.focus=index?.69:1.43;
-  portrait.yaw=index?Math.PI-.98:Math.PI-.46;
+  portrait.demoCast=false;
+  Object.assign(portrait.boss,{x:0,z:0,hp:index===3?4:0});
+  portrait.pack=index && index!==3?[{x:0,z:0,heading:0,kind:index===2?'alpha':'wolf',state:'wait',time:0}]:[];
+  portrait.zoom=index===3?5.15:index?3.25:1.04;
+  portrait.focus=index===3?1.5:index?.69:1.43;
+  portrait.yaw=index===3?Math.PI-.3:index?Math.PI-.98:Math.PI-.46;
   portrait.pitch=.06;
   $('#portrait span').textContent=names[index].toUpperCase();
-  $('#nextModel').textContent=names[(index+1)%3]+' →';
-  $('#zoom').textContent=index?'Trot':'Full figure';
+  $('#nextModel').textContent=names[(index+1)%4]+' →';
+  $('#zoom').textContent=index===3?'Cast':index?'Trot':'Full figure';
   $('#zoom').disabled=!!index && motion.matches;
 }
-$('#nextModel').onclick=()=>model((portrait.previewBeast+1)%3);
+$('#nextModel').onclick=()=>model((portrait.previewBeast+1)%4);
 $('#inspect').onclick=inspect;
 $('#leave').onclick=leavePortrait;
 $('#zoom').onclick=()=>{
+  if(portrait.previewBeast===3){
+    portrait.demoCast=!portrait.demoCast;
+    portrait.t=0;
+    $('#zoom').textContent=portrait.demoCast?'Stand':'Cast';
+    return;
+  }
   if(portrait.previewBeast){
     const w=portrait.pack[0];
     w.state=w.state==='hunt'?'wait':'hunt';
@@ -341,6 +349,7 @@ function frame(now){
   if(portrait){
     const dt=Math.min(.1,(now-last)/1000);
     if(!motion.matches)portrait.t+=dt;
+    if(portrait.previewBeast===3)portrait.boss.timer=portrait.demoCast?Math.abs(1-portrait.t%2):1.75;
     look(portrait,(held('ArrowRight')-held('ArrowLeft'))*dt*1.7,(held('ArrowDown')-held('ArrowUp'))*dt);
     draw(portrait);
   }else if(scene){

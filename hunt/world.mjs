@@ -295,6 +295,7 @@ export function update(s,input){
   }
   b.timer-=step;
   if(b.timer<=0){
+    b.released=s.t;
     b.action++;
     b.timer=b.hp<=2?1.85:2.55;
     if(b.hp<=2 && b.action%4===0){fracture(s);b.timer=2.15;}
