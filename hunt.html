@@ -6,6 +6,7 @@
 <body class="cover">
 <canvas id="scene"></canvas><canvas id="map" width="252" height="252"></canvas>
 <header>
+<output id="fps" hidden></output>
 <div class="vital"><label>HUNTER <b id="life"></b></label><meter id="health" min="0"></meter>
 <div id="focus"></div>
 <small id="gain"></small></div>
@@ -23,6 +24,10 @@
 <select id="mode" disabled><option value="story">Story</option><option value="hunter" selected>Hunter</option><option value="eclipse">Eclipse</option></select>
 <div id="modeHint"></div><div id="record"></div>
 </div>
+<details id="video"><summary>Graphics · <span id="resolution"></span></summary>
+<label>Quality <select id="quality"><option value="auto">Auto</option><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High</option></select></label>
+<label><input type="checkbox" id="stats"> Show FPS and resolution</label>
+</details>
 <div id="saveStatus" role="status"></div>
 <button disabled id="go">Loading arena…</button>
 <button id="smith">Soul Forge &nbsp; <span class="balance"></span></button>

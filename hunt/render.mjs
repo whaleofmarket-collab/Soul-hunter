@@ -1,3 +1,4 @@
+import {graphics} from './quality.mjs';
 import {geometry as createGeometry} from './geometry.mjs';
 import {camera,radius} from './world.mjs';
 
@@ -147,9 +148,9 @@ export function renderer(canvas,onReady){
     gl.vertexAttribDivisor(i,1);
   }
   gl.bindVertexArray(null);
+  let previousRegion;
   return s=>{
-    const scale=Math.min(1,1440/innerWidth,900/innerHeight);
-    const width=Math.round(innerWidth*scale),height=Math.round(innerHeight*scale);
+    const [width,height]=graphics.size(innerWidth,innerHeight,devicePixelRatio);
     if(canvas.width!==width||canvas.height!==height){
       canvas.width=width;canvas.height=height;gl.viewport(0,0,width,height);
     }
@@ -170,11 +171,13 @@ export function renderer(canvas,onReady){
     s.seals.forEach((v,i)=>seals.set([v.x,v.z,1],i*3));
     gl.uniform3fv(sky['seals[0]'],seals);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    const {data,count}=build(s);
+    const {data,count,base,region}=build(s,graphics.level.motes);
     use(actors);
     gl.bindVertexArray(vao);
     gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*12);
+    const offset=region===previousRegion?base*12:0;
+    gl.bufferSubData(gl.ARRAY_BUFFER,offset*4,data,offset,count*12-offset);
+    previousRegion=region;
     gl.drawArraysInstanced(gl.TRIANGLES,0,geometry.length/3,count);
     gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);
   };

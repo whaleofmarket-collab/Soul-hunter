@@ -1,3 +1,4 @@
+import {graphics} from './quality.mjs';
 import {campaign,restore,record,modes,areas} from './campaign.mjs';
 import {packCue} from './pack.mjs';
 import {scenes,sceneFrame,transition,duration} from './scenes.mjs';
@@ -20,6 +21,29 @@ let canvas=$('#scene');
 const keys=new Set(),map=$('#map').getContext('2d');
 const held=key=>Number(keys.has(key));
 let draw;
+const quality=$('#quality'),stats=$('#stats'),readout=$('#fps');
+try{
+  graphics.select(localStorage.getItem('hunt.quality'));
+  stats.checked=localStorage.getItem('hunt.stats')==='1';
+}catch{}
+quality.value=graphics.mode;
+function displaySettings(){
+  readout.hidden=!stats.checked;
+  readout.textContent='';
+  $('#resolution').textContent=graphics.level.name+' · '+graphics.size(innerWidth,innerHeight,devicePixelRatio).join(' × ');
+}
+function applySettings(){
+  if(graphics.mode!==quality.value)graphics.select(quality.value);
+  try{
+    localStorage.setItem('hunt.quality',graphics.mode);
+    localStorage.setItem('hunt.stats',stats.checked?'1':'0');
+  }catch{}
+  displaySettings();
+  draw?.(s);
+}
+quality.onchange=stats.onchange=applySettings;
+addEventListener('resize',displaySettings);
+displaySettings();
 const slot='soul-hunter.ember.v1',forge=$('#forge');
 let profile=decode(),resume=false,readonly=false,warning='',gainUntil=0;
 try{profile=decode(localStorage.getItem(slot));}
@@ -167,6 +191,7 @@ function play(){
   equip(s,profile);
   document.body.classList.remove("cover");
   audio.start(s);
+  graphics.reset();
   active=true;clock=0;last=performance.now();
   if(opening){opening=false;beginScene('court');}
   $('aside').hidden=true;
@@ -176,7 +201,7 @@ $('#pause').onclick=pause;
 addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 addEventListener('keydown',e=>{
-  if(e.target===selector && !active && !portrait)return;
+  if(!active && !portrait && [selector,quality,stats].includes(e.target))return;
   if(forge.open){
     if(e.code==='KeyB'&&!e.repeat)forge.close();
     return;
@@ -303,6 +328,11 @@ function frame(now){
     if(elapsed>=duration||motion.matches)finishScene();
     else draw(sceneFrame(s,scene.id,elapsed));
   }else if(active){
+    const fps=graphics.sample(now-last);
+    if(fps!==undefined){
+      if(stats.checked)readout.textContent=fps+' FPS · '+graphics.size(innerWidth,innerHeight,devicePixelRatio).join(' × ');
+      $('#resolution').textContent=graphics.level.name+' · '+graphics.size(innerWidth,innerHeight,devicePixelRatio).join(' × ');
+    }
     clock+=Math.max(0,Math.min(.15,(now-last)/1000));
     while(clock>=step){
       look(s,(held('ArrowRight')-held('ArrowLeft'))*step*2.35,

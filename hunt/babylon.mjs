@@ -1,3 +1,4 @@
+import {graphics} from './quality.mjs';
 import {armor} from './plate.mjs';
 import {membranes} from './wings.mjs';
 import {atmosphere} from './atmosphere.mjs';
@@ -131,12 +132,13 @@ async function makeScene(B,engine,canvas,initial){
     }catch(error){console.warn(error);}
   }
   const draw=s=>{
-    const factor=Math.min(1,1440/innerWidth,900/innerHeight);
-    engine.setSize(Math.round(innerWidth*factor),Math.round(innerHeight*factor));
+    const [width,height]=graphics.size(innerWidth,innerHeight,devicePixelRatio);
+    if(canvas.width!==width||canvas.height!==height)engine.setSize(width,height);
+    if(scene.shadowsEnabled!==graphics.level.shadows)scene.shadowsEnabled=graphics.level.shadows;
     const {eye,f}=camera(s);
     cam.position.set(...eye);cam.setTarget(cam.position.add(new B.Vector3(...f)));
     light.position.set(s.x+(s.portrait?.8:0),2.1,s.z-(s.portrait?1.4:0));
-    const {data,count,base,anchor}=build(s);
+    const {data,count,base,anchor}=build(s,graphics.level.motes);
     fit(anchor);
     if(grove!==s.grove || tide!==!!s.tide){
       tide=!!s.tide;

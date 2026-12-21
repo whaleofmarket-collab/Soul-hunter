@@ -60,3 +60,8 @@ body:has(#cinema:not([hidden])) :is(header,footer,#map){display:none}
 #record{color:#87e8d9}
 #saveStatus:not(:empty){font-size:13px;color:#ffdf90;margin:10px 0}
 #go,#smith,#sound{margin-top:5px}
+#video{margin:8px 0 12px;color:#c7d9de}
+#video summary{margin:0;font-size:13px}
+#video label{display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:10px 0}
+#quality{background:#071b20;color:#fff4db;border:1px solid #967747;padding:5px}
+#fps{position:fixed;right:3%;bottom:210px;color:#b9ffeb;background:#041018cc;padding:5px 9px;font:12px monospace}

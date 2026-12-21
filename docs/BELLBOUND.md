@@ -441,3 +441,9 @@ Run node hunt/pack.test.mjs for attack spacing, bite and howl counters, rewards 
 Story, Hunter and Eclipse have independent local checkpoints, death counts, clears and fewest-death records inside soul-hunter.ember.v1. Forge upgrades and currency remain shared. Checkpoint restoration rebuilds encounters at full health and preserves the entry ward. Keeper victory saves the Shoal even before crossing the portal. Winning resets only the active run. The selector is available on the title and completion screens.
 
 Run node hunt/campaign.test.mjs for migration, save validation, modes and replay records. Seeded software Chromium sessions reloaded the Grove and switched slots on all three renderers. Lite also verified death to a Crown wave, retry, victory and saved records from a three-rank Forge profile. Browser storage is local to the origin and device.
+
+## Milestone 46 · Browser graphics scaling
+
+Graphics is available on title and pause screens. Auto starts Balanced and changes one tier after two consecutive one-second samples below 38 FPS or six above 56 FPS. Fixed modes disable adaptation. Performance uses 72% scale capped at 960 × 600, 24 motes and contact shadows. Balanced caps at 1440 × 900 with 72 motes. High uses up to 1.5× scale on high-density screens, capped at 2560 × 1440 with 120 motes. Babylon uses directional shadow maps on Balanced and High. Lite retains static scenery in its instance buffer between area changes.
+
+Settings use hunt.quality and hunt.stats separately from the campaign. Run node hunt/quality.test.mjs for thresholds, size caps and geometry checks. Chromium software checks exercised changing quality in pause, HUD resolution, unchanged campaign data and persisted settings. Dedicated GPU performance remains unmeasured.

@@ -126,7 +126,7 @@ export function geometry(membrane=false){
     const at=i=>[x+Math.cos(i*Math.PI/18)*r*Math.cos(angle),y+Math.sin(i*Math.PI/18)*r,z+Math.cos(i*Math.PI/18)*r*Math.sin(angle)];
     for(let i=0;i<36;i++)segment(at(i),at(i+1),.027,.027,color);
   }
-  return s=>{
+  return (s,motes=96)=>{
     const b=s.boss;
     const landscape=s.tide?shoal:s.grove?forest:court;
     if(region!==landscape){
@@ -141,7 +141,7 @@ export function geometry(membrane=false){
       segment([v.x,y,v.z],[v.x,y+.38,v.z],.15,.015,amber);
     }
     // Deterministic motes drift with simulation time and stop while paused.
-    for(let i=0;i<96;i++){
+    for(let i=0;i<motes;i++){
       const a=i*2.4+.042*s.t,r=3+15*((i*.618)%1);
       const y=(s.t*(s.grove?.72:.29)+i*1.73)%6;
       const p=polar(a,r,y),size=.019*Math.sin(y*Math.PI/6);
@@ -214,6 +214,6 @@ export function geometry(membrane=false){
     const anchor=warden(s,segment);
     sparks(s,segment);
     drawArts(s,segment);
-    return {data,count,base,anchor};
+    return {data,count,base,anchor,region};
   };
 }
