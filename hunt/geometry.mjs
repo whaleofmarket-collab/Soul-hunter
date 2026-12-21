@@ -36,7 +36,7 @@ export function geometry(detailed=false,models={}){
     const p=(y,r=24)=>polar(angle,r,y);
     segment(p(0),p(9+6*Math.cos(angle*5)),3,.2,slate);
   }
-  for(let i=0;i<145;i++){
+  for(let i=0;!detailed && i<145;i++){
     const a=i*2.4,r=12.8+1.9*Math.sin(i)**2;
     segment(polar(a,r,0),polar(a,r+.25,.13+.48*Math.sin(i*37)**2),.42,.09,slate);
   }
@@ -147,6 +147,22 @@ export function geometry(detailed=false,models={}){
       const y=(s.t*(s.grove?.72:.29)+i*1.73)%6;
       const p=polar(a,r,y),size=.019*Math.sin(y*Math.PI/6);
       segment(p,[p[0]+.018,y+(s.grove?.092:.034),p[2]],size,.002,s.grove?amber:cyan);
+    }
+    if(detailed && !s.grove && !s.tide){
+      for(const side of [-1,1]){
+        const at=(y,dx=0,dz=0)=>[side*7.7+dx,y,-12.1+dz];
+        segment(at(0),at(.38),.85,.61,slate);
+        segment(at(.38),at(1.48),.48,.33,stone);
+        segment(at(1.48),at(1.6),.54,.56,brass);
+        segment(at(1.6),at(1.98),.38,.77,slate);
+        segment(at(1.98),at(2.07),.78,.79,brass);
+        for(let i=0;i<11;i++){
+          const a=i*2.4,r=.46*Math.sin(i*17),x=r*Math.cos(a),z=r*Math.sin(a);
+          const t=s.reducedMotion?0:s.t;
+          segment(at(2.07,x,z),at(2.98-Math.abs(r)+.18*Math.sin(t*7+a),x+.12*Math.sin(t*5+a),z),
+            .19,.008,i%3?[2,.44,.036]:[2,1.3,.32]);
+        }
+      }
     }
     // Lanterns between the arches, with drifting sparks.
     for(let i=0;!s.grove && !s.tide && i<12;i++){

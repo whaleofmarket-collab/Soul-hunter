@@ -1,3 +1,4 @@
+import {court} from './court.mjs';
 import {surfaces} from './surfaces.mjs';
 import {courtModels} from './keeper.mjs';
 import {wolves} from './wolf.mjs';
@@ -128,6 +129,7 @@ async function makeScene(B,engine,canvas,initial){
   const fit=armor(B,scene);
   const beasts=wolves(B,scene),fins=membranes(B,scene),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
   const lighting=atmosphere(B,scene,sun,ground,moon);
+  const abbey=court(B,scene);
   const materials=surfaces(B,scene);
   materials.bind(floors[0],'mountain_rock');
   const models=await courtModels(B,scene,materials),build=geometry(true,models);
@@ -154,7 +156,7 @@ async function makeScene(B,engine,canvas,initial){
       environment(data,0,base);
       ground.material=floors[tide?2:Number(grove)];
       boundary.setEnabled(!grove);
-      scene.fogDensity=grove?.029:.026;
+      scene.fogDensity=grove?.029:tide?.026:.032;
       scene.fogColor=tide?new B.Color3(.15,.43,.62):grove?new B.Color3(.53,.19,.085):new B.Color3(.075,.19,.235);
       scene.clearColor=B.Color4.FromColor3(scene.fogColor);
       sun.diffuse=tide?new B.Color3(.42,.82,1):grove?new B.Color3(1,.65,.39):new B.Color3(.85,.94,1);
@@ -168,6 +170,7 @@ async function makeScene(B,engine,canvas,initial){
     models.keeper?.(s);
     models.arch?.(s);
     lighting(s);
+    abbey(s,graphics.level.shadows);
     if(spirit)spirit.setEnabled(!s.portrait);
     if(spirit)spirit.position.set(s.x-.72*Math.cos(s.heading),1.85+s.lift+.09*Math.sin(s.t*3),s.z-.72*Math.sin(s.heading));
     const p=s.pulses[0];

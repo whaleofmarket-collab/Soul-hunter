@@ -498,3 +498,11 @@ The Blender exporters in art/atelier.py cast 48 short hemisphere rays at each ve
 Run `node art/surfaces.mjs` with ImageMagick convert available to rebuild six 512 × 512 WebP textures. Local contrast in the steel, cloth and stone images estimates surface relief. The packed RGB channels store occlusion, roughness and metalness respectively. These are artistic estimates. The Court floor and arches use the same stone data with distinct UV scales.
 
 Balanced and High enable these maps. Performance skips the requests when selected at startup. Changing quality reuses cached textures. A missing pair falls back to the original material. Lite retains its separate renderer. Run `node hunt/surfaces.test.mjs` for vertex tint, opacity, map reuse, partial load and quality-switch checks.
+
+## Milestone 54 · Sunken Court
+
+![Sunken Court opening in WebGPU](sunken-court.jpg)
+
+The opening arena has a circular stone and brass pavement, water channel, rushes, hanging vines and two lit braziers flanking the Keeper. The compass marks the center gate. The original ground remains underneath in case the pavement image fails. Balanced and High add water ripples and local fire lighting. Reduced motion freezes the new water and flame effects. Lite retains the old scenery.
+
+Run `node hunt/court.test.mjs` to check the vegetation and water stay outside the 12 metre combat radius, the decoration triangle budget, and the fire geometry. For visual regression, start a new Hunter campaign, let the camera settle, walk to the first seal and parry the Ash Wolf. Check that the warning circle and combat indicators remain visible against the compass.
