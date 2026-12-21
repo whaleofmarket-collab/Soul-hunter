@@ -1,3 +1,4 @@
 
 /PC-Builds/
 node_modules/
+__pycache__/

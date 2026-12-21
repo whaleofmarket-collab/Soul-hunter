@@ -13,7 +13,7 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function create(){
   return {
     stage:'seals',parry:0,focusPoints:0,artRank:0,mending:0,cleave:false,impacts:[],pull:0,t:0,x:0,z:8,yaw:0,pitch:.26,heading:0,level:0,
-    checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,chain:0,reverse:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,
+    checkpoint:null,lift:0,vault:null,pack:[],grove:false,gate:null,shrine:null,ward:false,chain:0,reverse:false,swing:0,maxHp:5,reach:2.45,damage:1,dashDelay:1.35,earned:0,hp:5,guard:0,cooldown:0,hurt:0,flash:0,moving:false,stride:0,
     dash:0,rest:0,dx:0,dz:0,echo:null,
     seals:[{x:0,z:3}],
     boss:{x:0,z:-5,hp:4,open:0,max:4,action:0,timer:1.75},
@@ -240,6 +240,7 @@ export function update(s,input){
     s.dash=.16;s.rest=s.dashDelay;
   }
   s.moving=!!(length||s.dash);
+  s.stride=s.moving?(s.stride+step)%.56:0;
   if(s.moving)s.heading=s.dash?Math.atan2(s.dx,-s.dz):a;
   else if(s.stage==='boss')s.heading=Math.atan2(s.boss.x-s.x,s.z-s.boss.z);
   else s.heading=s.yaw;

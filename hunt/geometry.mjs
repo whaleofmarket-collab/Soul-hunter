@@ -213,7 +213,7 @@ export function geometry(detailed=false,models={}){
     drawRift(s,segment);
     for(const v of s.bolts)orb(v.x,1.17,v.z,.27,v.returned?cyan:red);
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
-    const anchor=s.previewBeast?null:warden(s,segment);
+    const anchor=s.previewBeast||models.hunter?null:warden(s,segment);
     sparks(s,segment);
     drawArts(s,segment);
     return {data,count,base,anchor,region};

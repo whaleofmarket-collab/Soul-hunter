@@ -160,6 +160,7 @@ async function makeScene(B,engine,canvas,initial){
     actors(data,base,count);
     fins(s);
     beasts(s);
+    models.hunter?.(s);
     models.keeper?.(s);
     models.arch?.(s);
     lighting(s);

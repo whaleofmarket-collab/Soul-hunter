@@ -135,6 +135,11 @@ function model(index){
   const names=['The Warden','Ash Wolf','Cinder Alpha','Bell Keeper'];
   portrait.previewBeast=index;
   portrait.demoCast=false;
+  portrait.demoPose=0;
+  portrait.moving=false;
+  portrait.swing=0;
+  $('#pose').hidden=!!index || motion.matches;
+  $('#pose').textContent='Run';
   Object.assign(portrait.boss,{x:0,z:0,hp:index===3?4:0});
   portrait.pack=index && index!==3?[{x:0,z:0,heading:0,kind:index===2?'alpha':'wolf',state:'wait',time:0}]:[];
   portrait.zoom=index===3?5.15:index?3.25:1.04;
@@ -147,6 +152,14 @@ function model(index){
   $('#zoom').disabled=!!index && motion.matches;
 }
 $('#nextModel').onclick=()=>model((portrait.previewBeast+1)%4);
+$('#pose').onclick=()=>{
+  portrait.demoPose=(portrait.demoPose+1)%3;
+  portrait.t=0;
+  portrait.moving=portrait.demoPose===1;
+  if(portrait.demoPose && portrait.zoom<2)$('#zoom').click();
+  if(portrait.zoom>=2)portrait.zoom=portrait.demoPose===2?3.7:2.85;
+  $('#pose').textContent=['Run','Strike','Stand'][portrait.demoPose];
+};
 $('#inspect').onclick=inspect;
 $('#leave').onclick=leavePortrait;
 $('#zoom').onclick=()=>{
@@ -163,7 +176,7 @@ $('#zoom').onclick=()=>{
     return;
   }
   const full=portrait.zoom<2;
-  portrait.zoom=full?2.45:1.04;
+  portrait.zoom=full?(portrait.demoPose===2?3.7:2.85):1.04;
   portrait.focus=full?.76:1.43;
   $('#zoom').textContent=full?'Close up':'Full figure';
 };
@@ -349,6 +362,7 @@ function frame(now){
   if(portrait){
     const dt=Math.min(.1,(now-last)/1000);
     if(!motion.matches)portrait.t+=dt;
+    portrait.swing=portrait.demoPose===2?Math.max(0,.55-portrait.t%1.3):0;
     if(portrait.previewBeast===3)portrait.boss.timer=portrait.demoCast?Math.abs(1-portrait.t%2):1.75;
     look(portrait,(held('ArrowRight')-held('ArrowLeft'))*dt*1.7,(held('ArrowDown')-held('ArrowUp'))*dt);
     draw(portrait);

@@ -477,3 +477,14 @@ The server root and index.html open the game menu. Use arrows and Enter, Tab and
 Open Ember Rising with WebGPU or WebGL2. Press P, cycle to Bell Keeper, then choose Cast. Reduced motion keeps the viewer still. The Sunken Court uses 24 instances of a Blender-built arch and belfry. The Keeper has a seven-bone armature and keyframed plate armor. Idle occupies the first two seconds, invocation the third, recovery the fourth. The gameplay clock drives the clip, including the release frame. Lite keeps the earlier procedural versions. Missing GLBs fall back independently.
 
 Open art/keeper.blend in Blender 4.3 with the adjacent assets directory intact. The editable file references the damask and stone images. The two GLBs share textures assigned by hunt/keeper.mjs. Running `blender -b -t 2 -P art/keeper.py` from the repository root regenerates both GLBs and overwrites the editable scene, so save manual edits separately. Run `node hunt/keeper.test.mjs` to check the skin, UV sets, animation duration, cast timing and fallback geometry.
+
+## Milestone 52 · Playable Blender Warden
+
+![The Warden in the model viewer](warden.jpg)
+![Over-the-shoulder view in the Sunken Court](warden-field.jpg)
+
+Ember Rising uses a 19-joint Hunter in Babylon.js. Press P and select Run, Strike or Stand. The viewer also supports rotation and close-up inspection. Reduced motion hides the demo control. Lite and failed model loads use the procedural Warden.
+
+The eight-second action in art/hunter.blend contains marked ranges for breathing, running, both cuts, guarding, dashing, vaulting, recoil and cleaving. The three cape joints use blended vertex weights and authored motion. The game samples the action from the simulation clock. The sword passes through the centerline at 40 percent of a normal or return strike. Combat reach and hit detection remain defined by hunt/world.mjs.
+
+Open the editable scene with Blender 4.3, keeping assets/textures alongside art in the repository. Running `blender -b -t 2 -P art/hunter.py` from the root overwrites art/hunter.blend and assets/hunter.glb. Save manual changes separately. The shared mesh helpers are in art/atelier.py. Run `node hunt/hunter.test.mjs` to verify the rig, UV sets, action duration, state timing and fallback.

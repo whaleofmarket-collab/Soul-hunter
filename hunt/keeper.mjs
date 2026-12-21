@@ -1,3 +1,4 @@
+import {rigHunter} from './hunter.mjs';
 // Normalized Blender timeline in seconds. The release key is at 3 s.
 export function keeperTime(s){
   if(s.previewBeast===3)return s.demoCast?2+s.t%2:s.t%2;
@@ -25,6 +26,12 @@ export async function courtModels(B,scene){
       if(m?.name==='Damascene'){
         m.albedoTexture=metal;
         m.albedoColor.set(1.7,1.8,2);
+      }
+      if(m?.name==='Thistle brocade'){
+        m.albedoTexture=new B.Texture('assets/textures/thistle.jpg',scene,false,false);
+        m.albedoColor.set(1.6,1.3,1.35);
+        m.backFaceCulling=false;
+        m.twoSidedLighting=true;
       }
       if(m?.name==='Basalt'){
         m.albedoTexture=rock;
@@ -61,5 +68,8 @@ export async function courtModels(B,scene){
     }
     models.arch=s=>root.setEnabled(!s.grove&&!s.tide);
   }catch(e){console.warn('Court fallback',e);}
+  try{
+    models.hunter=rigHunter(scene,await load('hunter'));
+  }catch(e){console.warn('Hunter fallback',e);}
   return models;
 }
