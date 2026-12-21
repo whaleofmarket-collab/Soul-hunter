@@ -8,7 +8,7 @@ import {warden} from './warden.mjs';
 import {rim,rocks} from './terrain.mjs';
 import {buildBones} from '../bell/hunter.mjs';
 
-export function geometry(membrane=false){
+export function geometry(detailed=false){
   const data=new Float32Array(1800*12),bones=new Float32Array(64*12);
   let count=0;
   function segment(a,b,r,t,color,width=1){
@@ -169,12 +169,12 @@ export function geometry(membrane=false){
       ring(x,1.5,z,.77,s.t,violet);
     }
     for(const w of s.pack){
-      if(w.kind==='ray'){rayModel(s,w,segment,orb,membrane);continue;}
+      if(w.kind==='ray'){rayModel(s,w,segment,orb,detailed);continue;}
       if(w.kind==='oracle'){
         oracleModel(s,w,segment,orb);
         continue;
       }
-      figure({...s,beast:w},'predator',w.x,w.z,w.heading,w.kind==='alpha'?.027:.023);
+      if(!detailed)figure({...s,beast:w},'predator',w.x,w.z,w.heading,w.kind==='alpha'?.027:.023);
       if(w.state==='howl')howlRing(w,segment);
       if(w.state==='warn'||w.state==='leap'){
         const mark=i=>[w.tx+1.35*Math.cos(i*Math.PI/16),.06,w.tz+1.35*Math.sin(i*Math.PI/16)];
@@ -211,7 +211,7 @@ export function geometry(membrane=false){
     drawRift(s,segment);
     for(const v of s.bolts)orb(v.x,1.17,v.z,.27,v.returned?cyan:red);
     if(s.guard)ring(s.x,1,s.z,1.1,s.heading,cyan);
-    const anchor=warden(s,segment);
+    const anchor=s.previewBeast?null:warden(s,segment);
     sparks(s,segment);
     drawArts(s,segment);
     return {data,count,base,anchor,region};

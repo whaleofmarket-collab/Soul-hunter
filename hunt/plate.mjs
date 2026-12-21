@@ -66,6 +66,8 @@ export function armor(B,scene){
     mesh.parent=root;
   });
   return anchor=>{
+    root.setEnabled(!!anchor);
+    if(!anchor)return;
     root.position.set(...anchor.position);
     root.rotation.y=-anchor.yaw;
   };

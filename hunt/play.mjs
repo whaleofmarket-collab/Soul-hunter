@@ -128,12 +128,32 @@ function inspect(){
   portrait.boss.hp=0;
   $('aside').hidden=true;
   $('#portrait').hidden=false;
-  $('#zoom').textContent='Full figure';
+  model(0);
   $('#leave').focus();
 }
+function model(index){
+  const names=['The Warden','Ash Wolf','Cinder Alpha'];
+  portrait.previewBeast=index;
+  portrait.pack=index?[{x:0,z:0,heading:0,kind:index===2?'alpha':'wolf',state:'wait',time:0}]:[];
+  portrait.zoom=index?3.25:1.04;
+  portrait.focus=index?.69:1.43;
+  portrait.yaw=index?Math.PI-.98:Math.PI-.46;
+  portrait.pitch=.06;
+  $('#portrait span').textContent=names[index].toUpperCase();
+  $('#nextModel').textContent=names[(index+1)%3]+' →';
+  $('#zoom').textContent=index?'Trot':'Full figure';
+  $('#zoom').disabled=!!index && motion.matches;
+}
+$('#nextModel').onclick=()=>model((portrait.previewBeast+1)%3);
 $('#inspect').onclick=inspect;
 $('#leave').onclick=leavePortrait;
 $('#zoom').onclick=()=>{
+  if(portrait.previewBeast){
+    const w=portrait.pack[0];
+    w.state=w.state==='hunt'?'wait':'hunt';
+    $('#zoom').textContent=w.state==='hunt'?'Stand':'Trot';
+    return;
+  }
   const full=portrait.zoom<2;
   portrait.zoom=full?2.45:1.04;
   portrait.focus=full?.76:1.43;

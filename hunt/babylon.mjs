@@ -1,3 +1,4 @@
+import {wolves} from './wolf.mjs';
 import {landscape} from './landscape.mjs';
 import {graphics} from './quality.mjs';
 import {armor} from './plate.mjs';
@@ -123,7 +124,7 @@ async function makeScene(B,engine,canvas,initial){
     return disc;
   });
   const fit=armor(B,scene);
-  const fins=membranes(B,scene),build=geometry(true),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
+  const beasts=wolves(B,scene),fins=membranes(B,scene),build=geometry(true),environment=batch(B,scene,'Ruins',900),actors=batch(B,scene,'Hunt',900);
   const lighting=atmosphere(B,scene,sun,ground,moon);
   let grove=null,tide=false,spirit;
   if(B.SceneLoader.IsPluginForExtensionAvailable('.gltf')){
@@ -156,6 +157,7 @@ async function makeScene(B,engine,canvas,initial){
     terrain(tide?2:Number(grove),graphics.level.shadows,s.reducedMotion?0:s.t);
     actors(data,base,count);
     fins(s);
+    beasts(s);
     lighting(s);
     if(spirit)spirit.setEnabled(!s.portrait);
     if(spirit)spirit.position.set(s.x-.72*Math.cos(s.heading),1.85+s.lift+.09*Math.sin(s.t*3),s.z-.72*Math.sin(s.heading));
@@ -172,7 +174,7 @@ async function makeScene(B,engine,canvas,initial){
       const seal=s.seals[i];v.setEnabled(!!seal);
       if(seal)v.position.set(seal.x,.04,seal.z);
     });
-    const bodies=[s,...s.pack,...(grove?[]:[s.boss])];
+    const bodies=s.previewBeast?s.pack:[s,...s.pack,...(grove || !s.boss.hp?[]:[s.boss])];
     shadows.forEach((v,i)=>{
       const body=bodies[i];v.setEnabled(!!body);
       if(body)v.position.set(body.x,.025,body.z);
