@@ -506,3 +506,11 @@ Balanced and High enable these maps. Performance skips the requests when selecte
 The opening arena has a circular stone and brass pavement, water channel, rushes, hanging vines and two lit braziers flanking the Keeper. The compass marks the center gate. The original ground remains underneath in case the pavement image fails. Balanced and High add water ripples and local fire lighting. Reduced motion freezes the new water and flame effects. Lite retains the old scenery.
 
 Run `node hunt/court.test.mjs` to check the vegetation and water stay outside the 12 metre combat radius, the decoration triangle budget, and the fire geometry. For visual regression, start a new Hunter campaign, let the camera settle, walk to the first seal and parry the Ash Wolf. Check that the warning circle and combat indicators remain visible against the compass.
+
+## Milestone 55 · Wolf duel
+
+Babylon blends the Hunter's current joint transforms into the next Blender pose over 45–115 ms. Strikes reach their original contact frame. Parrying or hitting a wolf displaces the visible body briefly. A defeated wolf leaves combat immediately and falls away over 0.7 seconds. Rewards, collision positions and attack timing are unchanged.
+
+When standing still facing a nearby attacking or stunned wolf, the camera moves to the side to reveal the bite line. Moving brings the camera back. Reduced motion skips the orbit and physical recoil. Lite keeps the procedural figures.
+
+Run node hunt/motion.test.mjs to check interrupted transitions, strike timing, defeat cleanup, rewards and camera recovery. For a replay, approach the first seal, stop, press Space on the blue signal and strike twice with J.

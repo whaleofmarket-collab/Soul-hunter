@@ -111,14 +111,35 @@ export function wolves(B,scene){
   const pool=new Map();
   return s=>{
     for(const item of pool.values())item.mesh.setEnabled(false);
-    for(const w of s.pack){
+    const fallen=s.fallen?.grove===s.grove && s.fallen && !s.tide;
+    for(const w of fallen?[s.fallen,...s.pack]:s.pack){
       if(w.kind==='oracle'||w.kind==='ray')continue;
       const elite=w.kind==='alpha';
       if(!pool.has(elite))pool.set(elite,make(elite));
       const {mesh,rig}=pool.get(elite),pose=joints(s,w);
       mesh.setEnabled(true);
-      mesh.position.set(w.x,0,w.z);mesh.rotation.y=-w.heading;
+      const motion=reactionPose(s,w);
+      mesh.position.set(w.x+motion.x,motion.lift,w.z+motion.z);
+      mesh.rotation.set(motion.pitch,-w.heading,motion.roll);
+      mesh.visibility=motion.opacity;
       rig.bones.forEach((bone,i)=>bone.setPosition(B.Vector3.FromArray(local(pose,i))));
     }
+  };
+}
+
+// Visual displacement only. Hit tests keep using the authoritative body position.
+export function reactionPose(s,w){
+  const r=w.reaction,age=r?s.t-r.start:Infinity;
+  const fallen=w===s.fallen;
+  const t=Math.max(0,Math.min(1,age/.35));
+  const drop=fallen?t*t*(3-2*t):0;
+  const kick=Math.sin(Math.PI*t)*((1-t)*1.6);
+  const push=s.reducedMotion?0:kick+drop*1.35;
+  return {
+    x:(r?.x??0)*push,z:(r?.z??0)*push,
+    pitch:s.reducedMotion?0:.24*kick,
+    roll:s.reducedMotion?0:(r?.side??1)*(.18*kick+drop*1.45),
+    lift:s.reducedMotion?0:.09*kick+drop*(w.kind==='alpha'?.25:.2),
+    opacity:fallen?Math.max(0,Math.min(1,(.7-age)/.32)):1
   };
 }

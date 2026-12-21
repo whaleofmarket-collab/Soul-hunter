@@ -22,12 +22,15 @@ export function create(){
 }
 export function camera(s){
   if(s.shot)return s.shot;
-  const pitch=s.pitch, yaw=s.yaw,arm=s.portrait?s.zoom:boom(s);
+  // Orbit the shoulder away from the bite line without changing movement or aim.
+  const blend=s.portrait||s.reducedMotion?0:(s.duelView??0);
+  const orbit=blend*blend*(3-2*blend);
+  const pitch=Math.min(1.35,s.pitch+.21*orbit), yaw=s.yaw+.99*orbit,arm=s.portrait?s.zoom:boom(s);
   const f=[Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
   const r=[Math.cos(yaw),0,Math.sin(yaw)];
   const u=[Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];
   if(s.portrait)return {f,r,u,eye:[-f[0]*arm,s.focus-f[1]*arm,-f[2]*arm]};
-  return {f,r,u,eye:[s.x+r[0]*.85-f[0]*arm,1.64+s.lift*.46-f[1]*arm,s.z+r[2]*.85-f[2]*arm]};
+  return {f,r,u,eye:[s.x+r[0]*.85-f[0]*arm,1.64-.48*orbit+s.lift*.46-f[1]*arm,s.z+r[2]*.85-f[2]*arm]};
 }
 export function look(s,dx,dy){
   s.yaw+=dx;
@@ -58,6 +61,7 @@ function wolf(x,z,delay=0){
 }
 function crossGate(s){
   s.grove=!s.grove;
+  s.duelView=0;s.fallen=null;
   Object.assign(s,{x:0,z:7,yaw:0,heading:0,pitch:.26,dash:0,swing:0,gate:null,shrine:null});
   if(s.grove){
     s.pack=[{...wolf(-3,1),kind:'alpha',hp:5,max:5},{...wolf(5,-3,1.35),kind:'oracle',hp:4,max:4}];
@@ -80,6 +84,11 @@ export function retry(s){
     crossGate(next);
   }
   return next;
+}
+function recoil(s,w,force){
+  if(w.kind==='oracle'||w.kind==='ray')return;
+  const dx=w.x-s.x,dz=w.z-s.z,d=Math.hypot(dx,dz)||1;
+  w.reaction={start:s.t,x:dx/d*force,z:dz/d*force,side:s.reverse?-1:1};
 }
 function enemyTurn(s,w){
   if(w.kind==='ray')return rayTurn(s,w,step,hurt);
@@ -118,6 +127,7 @@ function enemyTurn(s,w){
       if(Math.hypot(s.x-w.tx,s.z-w.tz)<biteRadius && (!s.grove||clear(w,s))){
         if(s.guard && !s.dash && s.lift<=.7){
           w.state='stun';w.time=2;
+          recoil(s,w,.42);
           s.guard=0;s.parry=.75;
           gainFocus(s);
           impact(s,w,'reflect');
@@ -139,6 +149,7 @@ function enemyTurn(s,w){
   }
 }
 function hitEnemy(s,target){
+  recoil(s,target,s.cleave?.55:.31);
   target.hp=Math.max(0,target.hp-s.damage-Number(s.reverse));
   if(target.hp && !s.reverse && !s.cleave){
     s.chain=.71;
@@ -146,6 +157,7 @@ function hitEnemy(s,target){
   }
   target.state='stun';target.time=s.cleave?1.35:.78;
   if(!target.hp){
+    if(target.reaction)s.fallen={...target,grove:s.grove};
     s.earned+=target.kind==='alpha'?8:4;
     s.pack.splice(s.pack.indexOf(target),1);
     if(!s.pack.length && s.tide){
@@ -218,6 +230,13 @@ function victory(s){
 export function update(s,input){
   if(s.stage==='lost'||s.stage==='won')return;
   s.t+=step;
+  if(s.fallen && (s.fallen.grove!==s.grove || s.t-s.fallen.reaction.start>=.7))s.fallen=null;
+  const stationary=!input.forward && !input.side && !input.dodge && !s.dash && !s.vault;
+  const close=stationary && (s.fallen || s.pack.some(w=>w.kind!=='ray' && w.kind!=='oracle' &&
+    distance(s,w)<4.2 && ['warn','leap','stun','howl'].includes(w.state) &&
+    (w.x-s.x)*Math.sin(s.yaw)-(w.z-s.z)*Math.cos(s.yaw)>.8*distance(s,w)));
+  const view=s.duelView??0;
+  s.duelView=close?Math.min(1,view+step*1.6):Math.max(0,view-step*(stationary?1.6:4));
   advanceEffects(s,step);
   for(const k of ['parry','mending','chain','guard','cooldown','hurt','flash','dash','rest'])s[k]=Math.max(0,s[k]-step);
   if(s.echo && (s.echo.time-=step)<=0)s.echo=null;
